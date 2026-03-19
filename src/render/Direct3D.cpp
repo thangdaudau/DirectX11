@@ -1,6 +1,4 @@
 #include "Direct3D.h"
-#include <print>
-#include <cassert>
 
 namespace Core
 {

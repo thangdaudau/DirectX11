@@ -1,133 +1,75 @@
 #pragma once
 
-#include "AABB.h"
-
 namespace Core::Physics
 {
+//
+using namespace physx;
+
 enum class ShapeType
 {
-    Box,
-    Sphere,
-    Plane // Thêm Plane để làm sàn nhà chuẩn (vô hạn)
+    Box, Sphere, Capsule, Plane, Convex
 };
 
-// Base Class cho mọi Collider
-struct ColliderShape
+
+struct Shape
 {
-    ShapeType Type;
-
-    ColliderShape(ShapeType type) : Type(type) {}
-    virtual ~ColliderShape() = default;
-
-    // Tính tensor quán tính cục bộ (Local Inertia Tensor)
-    // I_local là ma trận đường chéo
-    virtual DirectX::XMMATRIX ComputeInertia(float mass) const = 0;
-    virtual AABB ComputeAABB(DirectX::CXMMATRIX transform) const = 0;
+    virtual ~Shape() = default;
+    virtual ShapeType GetShapeType() const = 0;
+    virtual const PxGeometry& GetGeometry() = 0;
 };
 
-// -----------------------------------------------------------------------
-
-struct BoxShape : public ColliderShape
+struct BoxShape : public Shape
 {
-    DirectX::XMFLOAT3 HalfExtents; // Nửa cạnh: Width/2, Height/2, Depth/2
+    float HalfExtentsX;
+    float HalfExtentsY;
+    float HalfExtentsZ;
+    PxBoxGeometry Geometry;
 
-    BoxShape(const DirectX::XMFLOAT3& halfExtents) 
-        : ColliderShape(ShapeType::Box), HalfExtents(halfExtents) 
-    {}
-
-    DirectX::XMMATRIX ComputeInertia(float mass) const override
+    virtual ShapeType GetShapeType() const override { return ShapeType::Box; }
+    virtual const PxGeometry& GetGeometry() override
     {
-        // I = (m/3) * (h^2 + d^2)
-        float ex = HalfExtents.x;
-        float ey = HalfExtents.y;
-        float ez = HalfExtents.z;
-
-        float factor = (1.0f / 3.0f) * mass;
-        float Ixx = factor * (ey * ey + ez * ez);
-        float Iyy = factor * (ex * ex + ez * ez);
-        float Izz = factor * (ex * ex + ey * ey);
-
-        return DirectX::XMMatrixScaling(Ixx, Iyy, Izz);
-    }
-
-    AABB ComputeAABB(DirectX::CXMMATRIX transform) const override
-    {
-        using namespace DirectX;
-
-        // 1. Lấy tâm mới (Translation)
-        XMVECTOR center = transform.r[3];
-
-        // 2. Lấy 3 trục cơ sở của ma trận quay (Right, Up, Forward)
-        XMVECTOR right = transform.r[0];
-        XMVECTOR up    = transform.r[1];
-        XMVECTOR forward = transform.r[2];
-
-        // 3. Tính kích thước hình chiếu (Projection Interval)
-        // NewExtentX = |dot(Right, X)| * eX + |dot(Up, X)| * eY + ...
-        // Công thức nhanh: e_new = |M_row0|*e.x + |M_row1|*e.y + |M_row2|*e.z
-        
-        XMVECTOR extents = DirectX::XMLoadFloat3(&HalfExtents);
-        XMVECTOR ex = XMVectorSplatX(extents);
-        XMVECTOR ey = XMVectorSplatY(extents);
-        XMVECTOR ez = XMVectorSplatZ(extents);
-
-        XMVECTOR newExtent = XMVectorZero();
-        newExtent = XMVectorAdd(newExtent, XMVectorMultiply(XMVectorAbs(right), ex));
-        newExtent = XMVectorAdd(newExtent, XMVectorMultiply(XMVectorAbs(up), ey));
-        newExtent = XMVectorAdd(newExtent, XMVectorMultiply(XMVectorAbs(forward), ez));
-
-        // 4. Tạo Min/Max
-        AABB aabb;
-        DirectX::XMStoreFloat3(&aabb.Min, XMVectorSubtract(center, newExtent));
-        DirectX::XMStoreFloat3(&aabb.Max, XMVectorAdd(center, newExtent));
-        return aabb;
+        Geometry = PxBoxGeometry(HalfExtentsX, HalfExtentsY, HalfExtentsZ);
+        return Geometry;
     }
 };
 
-struct SphereShape : public ColliderShape
+struct SphereShape : public Shape
 {
     float Radius;
+    PxSphereGeometry Geometry;
 
-    SphereShape(float radius) 
-        : ColliderShape(ShapeType::Sphere), Radius(radius) 
-    {}
-
-    DirectX::XMMATRIX ComputeInertia(float mass) const override
+    virtual ShapeType GetShapeType() const override { return ShapeType::Sphere; }
+    virtual const PxGeometry& GetGeometry() override
     {
-        // I = (2/5) * m * r^2
-        float I = 0.4f * mass * Radius * Radius;
-        return DirectX::XMMatrixScaling(I, I, I);
-    }
-    AABB ComputeAABB(const DirectX::FXMMATRIX& transform) const override
-    {
-        using namespace DirectX;
-        XMVECTOR center = transform.r[3];
-        XMVECTOR r = DirectX::XMVectorReplicate(Radius);
-
-        AABB aabb;
-        DirectX::XMStoreFloat3(&aabb.Min, XMVectorSubtract(center, r));
-        DirectX::XMStoreFloat3(&aabb.Max, XMVectorAdd(center, r));
-        return aabb;
+        Geometry = PxSphereGeometry(Radius);
+        return Geometry;
     }
 };
 
-struct PlaneShape : public ColliderShape
+
+struct CapsuleShape : public Shape
 {
-    // Plane mặc định: Normal (0,1,0), Distance 0.
-    // Thực tế Plane thường là Static Body (Mass = 0) nên Inertia không quan trọng.
+    float Radius;
+    float HalfHeight;
+    PxCapsuleGeometry Geometry;
     
-    PlaneShape() : ColliderShape(ShapeType::Plane) {}
-
-    DirectX::XMMATRIX ComputeInertia(float mass) const override
+    virtual ShapeType GetShapeType() const override { return ShapeType::Capsule; }
+    virtual const PxGeometry& GetGeometry() override
     {
-        return DirectX::XMMatrixIdentity() * 0.0f; 
-    }
-    AABB ComputeAABB(const DirectX::FXMMATRIX& transform) const override
-    {
-        return AABB(
-            {-FLT_MAX, -FLT_MAX, -FLT_MAX}, 
-            {FLT_MAX, FLT_MAX, FLT_MAX}
-        );
+        Geometry = PxCapsuleGeometry(Radius, HalfHeight);
     }
 };
+
+struct PlaneShape : public Shape
+{
+    PxPlaneGeometry Geometry;
+
+    virtual ShapeType GetShapeType() const override { return ShapeType::Plane; }
+    virtual const PxGeometry& GetGeometry() override
+    {
+        Geometry = PxPlaneGeometry();
+        return Geometry;
+    }
+};
+
 } // namespace Core::Physics

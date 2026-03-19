@@ -149,12 +149,12 @@ Pipeline* Renderer::GetOrCreatePipeline(VertexShader* vs, PixelShader* ps)
 
 #ifdef DEBUG
 
-void Renderer::DrawDebugPoint(DirectX::XMFLOAT3 pos, DirectX::XMFLOAT4 color)
+void Renderer::SubmitDebugPoint(DirectX::XMFLOAT3 pos, DirectX::XMFLOAT4 color)
 {
     m_debugPoints.emplace_back(pos, color);
 }
 
-void Renderer::DrawDebugLine(DirectX::XMFLOAT3 a, DirectX::XMFLOAT3 b, DirectX::XMFLOAT4 color)
+void Renderer::SubmitDebugLine(DirectX::XMFLOAT3 a, DirectX::XMFLOAT3 b, DirectX::XMFLOAT4 color)
 {
     m_debugLines.emplace_back(a, color);
     m_debugLines.emplace_back(b, color);

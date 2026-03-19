@@ -5,7 +5,7 @@ cbuffer PerFrame : register(b0)
     matrix u_projection;
 };
 
-// Renderer::DrawMesh
+// Renderer::Flush
 cbuffer PerObject : register(b1)
 {
     matrix u_world;

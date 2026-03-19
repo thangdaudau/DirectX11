@@ -1,5 +1,5 @@
 #include "ViewportRenderer.h"
-#include "MeshComponent.h"
+#include "Components.h"
 #include "memory/AssetManager.h"
 
 namespace Core::Editor
@@ -30,22 +30,13 @@ void ViewportRenderer::SubmitScene(Scene* scene)
 {
     if (!scene || !s_renderer) return;
     SubmitNodeRecursive(scene->GetRoot());
-    for (auto point : scene->DebugPoints)
-    {
-        s_renderer->DrawDebugPoint(point.Position, point.Color);
-    }
-    for (int i = 0; i < (int)scene->DebugLines.size(); i += 2)
-    {
-        s_renderer->DrawDebugLine(scene->DebugLines[i].Position, scene->DebugLines[i + 1].Position, scene->DebugLines[i].Color);
-    }
-    s_renderer->FlushDebug();
 }
 
 void ViewportRenderer::SubmitNodeRecursive(SceneNode* node)
 {
     if (!node) return;
     
-    if (auto meshComp = node->GetComponent<MeshComponent>())
+    if (auto meshComp = node->GetComponent<MeshRendererComponent>())
     {
         if (meshComp->IsVisible && meshComp->MeshHandle != AssetHandle_None)
         {

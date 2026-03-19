@@ -5,10 +5,6 @@
 #include "event/KeyEvent.h"
 #include "event/MouseEvent.h"
 
-#include <imgui.h>
-#include <backends/imgui_impl_glfw.h>
-#include <backends/imgui_impl_dx11.h>
-
 #include <GLFW/glfw3.h>
 
 namespace Core {
@@ -130,7 +126,6 @@ void ImGuiLayer::OnEvent(Event &e)
     });
 
     // --- LOGIC CHẶN SỰ KIỆN (BLOCKING) ---
-    // Đây là chỗ trả lời câu hỏi "e.handled để làm cái đ*o gì" của ông:
     // Nếu ImGuiLayer nằm trên cùng (Overlay), nó nhận event trước.
     // Nếu nó set e.Handled = true, vòng lặp trong Application sẽ break,
     // layer bên dưới (Game) sẽ không nhận được event nữa.

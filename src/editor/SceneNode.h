@@ -1,7 +1,7 @@
 #pragma once
 
 #include "math/Transform.h"
-#include "NodeComponent.h"
+#include "Components.h"
 
 namespace Core::Editor
 {

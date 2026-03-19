@@ -1,10 +1,10 @@
 #pragma once
 
 #include "SceneNode.h"
-#include "LightComponent.h"
-#include "RigidBodyComponent.h"
+#include "Components.h"
 #include "physics/PhysicsSystem.h"
 #include "resource/VertexType.h"
+#include "render/Light.h"
 
 namespace Core::Editor
 {
@@ -50,14 +50,6 @@ private:
     Scope<SceneNode> m_root;
     Scope<Physics::PhysicsSystem> m_physicsSystem;
     bool m_isRunning = false;
-
-#ifdef DEBUG
-
-public:
-    std::vector<VertexType::VertexPosColor> DebugPoints;
-    std::vector<VertexType::VertexPosColor> DebugLines;
-
-#endif
 };
 
 } // namespace Core

@@ -18,8 +18,9 @@ void Scene::OnRuntimeStart()
     m_isRunning = true;
     
     // 1. Setup Physics World
-    Physics::PhysicsSettings settings;
+    Physics::PhysicsSetting settings;
     m_physicsSystem = CreateScope<Physics::PhysicsSystem>(settings);
+    m_physicsSystem->Init();
     m_physicsSystem->OnRuntimeStart();
 
     // 2. Tạo Body từ dữ liệu SceneNode
@@ -28,14 +29,20 @@ void Scene::OnRuntimeStart()
         
         if (rbComp) 
         {
-            Physics::RigidBodySpecification spec = rbComp->ToSpecification();
+            Physics::RigidBodySpec spec;
             
             // DIRECT ACCESS: Lấy dữ liệu từ SceneNode::Transform
             spec.InitialPosition = node->Transform.Position;
             spec.InitialRotation = node->Transform.QuaternionRotation;
+            spec.Type            = rbComp->Type;
+            spec.Shape           = rbComp->Shape.get();
+            spec.Mass            = rbComp->Mass;
+            spec.StaticFriction  = rbComp->StaticFriction;
+            spec.DynamicFriction = rbComp->DynamicFriction;
+            spec.Restitution     = rbComp->Restitution;
 
             // Tạo body và link handle
-            rbComp->RuntimeBody = m_physicsSystem->CreateBody(spec);
+            rbComp->RuntimeBodyDynamic = m_physicsSystem->CreateRigidBody(spec);
         }
     });
 }
@@ -45,63 +52,19 @@ void Scene::OnUpdateRuntime(float dt)
     if (!m_physicsSystem) return;
 
     // 1. Tính toán vật lý
-    m_physicsSystem->Simulate(dt);
-
-#ifdef DEBUG
-
-    DebugPoints.clear();
-    DebugLines.clear();
-    auto debugData = m_physicsSystem->GetContactDebugData();
-    for (auto [pos, velA, velB] : debugData)
-    {
-        VertexType::VertexPosColor a, b;
-
-        a.Position = pos;
-        a.Color = { 1.0f, 0.0f, 0.0f, 1.0f };
-        DebugPoints.push_back(a);
-
-        b.Position = { pos.x + velA.x, pos.y + velA.y, pos.z + velA.z };
-        b.Color = { 0.0f, 1.0f, 0.0f, 1.0f };
-        DebugLines.push_back(a);
-        DebugLines.push_back(b);
-
-        b.Position = { pos.x + velB.x, pos.y + velB.y, pos.z + velB.z };
-        b.Color = { 0.0f, 0.0f, 1.0f, 1.0f };
-        DebugLines.push_back(a);
-        DebugLines.push_back(b);
-    };
-
-    auto debugData1 = m_physicsSystem->GetVelocityDebugData();
-    for (auto [pos, li, ang] : debugData1)
-    {
-        VertexType::VertexPosColor a, b;
-        a.Position = pos;
-        a.Color = { 0.0f, 1.0f, 0.0f, 1.0f };
-
-        b.Position = { pos.x + li.x, pos.y + li.y, pos.z + li.z };
-        b.Color = { 0.0f, 1.0f, 0.0f, 1.0f };
-        DebugLines.push_back(a);
-        DebugLines.push_back(b);
-
-        b.Position = { pos.x + ang.x, pos.y + ang.y, pos.z + ang.z };
-        a.Color = { 0.0f, 0.0f, 1.0f, 1.0f };
-        DebugLines.push_back(a);
-        DebugLines.push_back(b);
-    }
-    
-#endif
+    m_physicsSystem->Step(dt);
     
     // 2. Sync ngược từ Physics về SceneNode
     TraverseScene([](SceneNode* node) {
         auto* rbComp = node->GetComponent<RigidBodyComponent>();
         
-        if (rbComp && rbComp->RuntimeBody)
+        if (rbComp && rbComp->RuntimeBodyDynamic)
         {
-            Physics::RigidBody* body = rbComp->RuntimeBody;
+            Physics::RigidBodyDynamic* body = rbComp->RuntimeBodyDynamic;
 
             // DIRECT ACCESS: Ghi đè vào SceneNode::Transform
-            DirectX::XMStoreFloat3(&node->Transform.Position, body->GetPosition());
-            DirectX::XMStoreFloat4(&node->Transform.QuaternionRotation, body->GetRotation());
+            node->Transform.Position = body->GetPosition();
+            node->Transform.QuaternionRotation = body->GetRotation();
         }
     });
     
@@ -118,11 +81,12 @@ void Scene::OnRuntimeStop()
     TraverseScene([](SceneNode* node) {
         if (auto* rbComp = node->GetComponent<RigidBodyComponent>())
         {
-            rbComp->RuntimeBody = nullptr;
+            rbComp->RuntimeBodyDynamic = nullptr;
         }
     });
 
     m_physicsSystem->OnRuntimeStop();
+    m_physicsSystem->Cleanup();
     m_physicsSystem = nullptr;
 }
 
@@ -131,7 +95,41 @@ std::vector<Core::LightData> Scene::CollectLights() const
     std::vector<Core::LightData> ret;
     TraverseScene([&](SceneNode* node) {
         if (auto* light = node->GetComponent<LightComponent>())
-            ret.push_back(light->BuildRenderLight(node->GetWorldMatrix()));
+        {
+            Core::LightData lightData;
+            lightData.Position      = light->Position;
+            lightData.Range         = light->Range;
+            lightData.Direction     = light->Direction;
+            lightData.Intensity     = light->Intensity;
+            lightData.Color         = light->Color;
+            lightData.Type          = static_cast<uint32_t>(light->Type);
+            lightData.CutOff        = light->CutOff;
+            lightData.OuterCutOff   = light->OuterCutOff;
+            lightData.IsDefaultAttenuation = light->IsDefaultAttenuation;
+            lightData.Constant      = light->Constant;
+            lightData.Linear        = light->Linear;
+            lightData.Quadratic     = light->Quadratic;
+
+            DirectX::XMMATRIX worldMatrix= node->GetWorldMatrix();
+
+            // Position (Point / Spot)
+            if (light->Type != LightType::Directional)
+            {
+                DirectX::XMVECTOR pos = DirectX::XMVector3TransformCoord(
+                    DirectX::XMLoadFloat3(&lightData.Position), worldMatrix);
+                DirectX::XMStoreFloat3(&lightData.Position, pos);
+            }
+
+            // Direction (Directional / Spot)
+            if (light->Type != LightType::Point)
+            {
+                DirectX::XMVECTOR dir = DirectX::XMVector3TransformNormal(
+                    DirectX::XMLoadFloat3(&lightData.Direction), worldMatrix);
+                dir = DirectX::XMVector3Normalize(dir);
+                DirectX::XMStoreFloat3(&lightData.Direction, dir);
+            }
+            ret.push_back(lightData);
+        }
     });
     return ret;
 }

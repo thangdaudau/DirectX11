@@ -86,8 +86,8 @@ public:
         DirectX::XMFLOAT4 Color;
     };
 
-    void DrawDebugPoint(DirectX::XMFLOAT3 pos, DirectX::XMFLOAT4 color);
-    void DrawDebugLine(DirectX::XMFLOAT3 a, DirectX::XMFLOAT3 b, DirectX::XMFLOAT4 color);
+    void SubmitDebugPoint(DirectX::XMFLOAT3 pos, DirectX::XMFLOAT4 color);
+    void SubmitDebugLine(DirectX::XMFLOAT3 a, DirectX::XMFLOAT3 b, DirectX::XMFLOAT4 color);
     void FlushDebug();
 private:
     std::vector<DebugVertex> m_debugPoints;

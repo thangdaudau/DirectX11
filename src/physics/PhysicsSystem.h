@@ -1,79 +1,46 @@
 #pragma once
 
 #include "RigidBody.h"
-#include "Contact.h"
+
+#define PVD_HOST "127.0.0.1"
 
 namespace Core::Physics
 {
-struct PhysicsSettings
+
+using namespace physx;
+
+struct PhysicsSetting
 {
-    DirectX::XMFLOAT3 Gravity = { 0.0f, -9.81f, 0.0f };
-    float FixedTimeStep = 1.0f / 60.0f;
-    int MaxSubSteps = 5;                // Chống "Spiral of Death" khi lag
+    float FixedDt = 1 / 60.0f;
 };
 
-#ifdef DEBUG
-
-struct ContactDebugData
-{
-   DirectX::XMFLOAT3 Position;
-   DirectX::XMFLOAT3 AVelocityAtPosition;
-   DirectX::XMFLOAT3 BVelocityAtPosition;
-};
-
-struct VelocityDebugData
-{
-    DirectX::XMFLOAT3 Position;
-    DirectX::XMFLOAT3 LinearVelocity;
-    DirectX::XMFLOAT3 AngularVelocity;
-};
-
-#endif
 
 class PhysicsSystem
 {
 public:
-    PhysicsSystem(const PhysicsSettings& settings = PhysicsSettings());
-    ~PhysicsSystem();
-
+    PhysicsSystem(const PhysicsSetting& setting);
+    ~PhysicsSystem() = default;
+    void Init();
     void OnRuntimeStart();
     void OnRuntimeStop();
+    void Step(float dt);
+    void Cleanup();
 
-    void Simulate(float dt);
-
-    RigidBody* CreateBody(const RigidBodySpecification& spec);
-    
-    void DestroyBody(RigidBody* body);
-
-    const std::vector<Scope<RigidBody>>& GetBodies() const { return m_bodies; }
-    const std::set<ContactManifold>& GetContactManifolds() const { return m_contactManifolds; }
+    RigidBodyDynamic* CreateRigidBody(const RigidBodySpec& spec);
 
 private:
-    void IntegrateVelocity(float fixedDt);
-    void IntergratePosition(float fixedDt);
-    void SolveConstraints(float invDt);
-    void DetectCollisions();
+    PhysicsSetting m_setting;
+    float m_accumulator = 0.0f;
 
-private:
-    PhysicsSettings m_settings;
-    float m_accumulator = 0.0f; // Tích lũy thời gian dư thừa
+    std::deque<RigidBodyDynamic> m_rigidBodyDynamics;
 
-    std::vector<Scope<RigidBody>> m_bodies;
-    
-    std::set<ContactManifold> m_contactManifolds;
-
-#ifdef DEBUG
-public:
-    const std::vector<ContactDebugData>& GetContactDebugData() const { return m_contactDebugData; }
-    const std::vector<VelocityDebugData>& GetVelocityDebugData() const { return m_velocityDebugData; }
-    void ClearDebugData()
-    {
-        m_contactDebugData.clear();
-        m_velocityDebugData.clear();
-    }
-private:
-    std::vector<ContactDebugData> m_contactDebugData;
-    std::vector<VelocityDebugData> m_velocityDebugData;
-#endif
+    PxDefaultAllocator          m_allocator;
+    PxDefaultErrorCallback      m_errorCallBack;
+    PxFoundation*               m_foundation        = nullptr;
+    PxPhysics*                  m_physics           = nullptr;
+    PxDefaultCpuDispatcher*     m_dispatcher        = nullptr;
+    PxScene*                    m_scene             = nullptr;
+    PxPvd*                      m_pvd               = nullptr;
 };
+
 } // namespace Core::Physics

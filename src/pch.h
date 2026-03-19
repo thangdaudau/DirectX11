@@ -36,6 +36,14 @@
 #include <DirectXMath.h>
 #include <dxgi.h>
 
+// --- imgui
+#include <imgui.h>
+#include <backends/imgui_impl_glfw.h>
+#include <backends/imgui_impl_dx11.h>
+
+// --- PhysX
+#include <PxPhysicsAPI.h>
+
 // --- Core Utilities ---
 #include "ptr.h"
 #include "debug/Log.h"
