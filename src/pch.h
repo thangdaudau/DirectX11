@@ -2,6 +2,7 @@
 #pragma once
 
 // --- Standard Library ---
+#include <filesystem>
 #include <iostream>
 #include <ranges>
 #include <print>
@@ -25,10 +26,12 @@
 #include <deque>
 #include <stack>
 #include <chrono>
-
+#include <cassert>
 
 // --- Windows / DirectX (THỦ PHẠM GÂY CHẬM BUILD LÀ ĐÂY) ---
+#ifndef NOMINMAX
 #define NOMINMAX
+#endif
 #include <Windows.h>
 #include <wrl.h>
 #include <d3d11.h>
@@ -36,17 +39,27 @@
 #include <DirectXMath.h>
 #include <dxgi.h>
 
+// GLFW
+#include <GLFW/glfw3.h>
+#define GLFW_EXPOSE_NATIVE_WIN32
+#include <GLFW/glfw3native.h> 
+
+// ECS
+#include <entt/entt.hpp>
+
 // --- imgui
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_dx11.h>
+#include <ImGuizmo.h>
 
 // --- PhysX
 #include <PxPhysicsAPI.h>
 
-// --- Core Utilities ---
-#include "ptr.h"
-#include "debug/Log.h"
-#include "debug/Timer.h"
-#include "debug/DebugMath.h"
-#include "math/Transform.h"
+// --- Core Base & Utilities ---
+#include "base/ptr.h"
+#include "base/UUID.h"
+#include "base/Log.h"
+#include "base/Timer.h"
+#include "base/TypeInfo.h"
+#include "debug/Assert.h"

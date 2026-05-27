@@ -19,20 +19,23 @@ class PhysicsSystem
 {
 public:
     PhysicsSystem(const PhysicsSetting& setting);
-    ~PhysicsSystem() = default;
-    void Init();
+    ~PhysicsSystem();
     void OnRuntimeStart();
     void OnRuntimeStop();
     void Step(float dt);
+    void Poll();
+    
+    RigidBody* CreateRigidBody(const RigidBodySpec& spec);
+    
+private:
+    void Init();
     void Cleanup();
-
-    RigidBodyDynamic* CreateRigidBody(const RigidBodySpec& spec);
 
 private:
     PhysicsSetting m_setting;
     float m_accumulator = 0.0f;
 
-    std::deque<RigidBodyDynamic> m_rigidBodyDynamics;
+    std::deque<RigidBody> m_rigidBodies;
 
     PxDefaultAllocator          m_allocator;
     PxDefaultErrorCallback      m_errorCallBack;

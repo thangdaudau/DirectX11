@@ -1,21 +1,11 @@
 #pragma once
+#include "EditorCamera.h"
 
 #include "layer/Layer.h"
-#include "render/FrameBuffer.h"
-#include "render/Light.h"
-#include "Camera.h"
-#include <imgui.h>
+#include "render/Views.h"
 
-namespace Core::Editor
+namespace Core
 {
-
-// Chỉ chứa thông tin "Nhìn thế nào" và "Vẽ vào đâu"
-struct RenderView
-{
-    CameraData Camera;
-    std::vector<Core::LightData> Lights;
-    FrameBuffer* TargetBuffer;
-};
 
 class EditorLayer : public Layer
 {
@@ -26,20 +16,30 @@ public:
     void OnAttach() override;
     void OnDetach() override;
 
+    void OnEvent(Event& e) override;
     void OnUpdate(float dt) override;
     void OnImGuiRender() override;
-    void OnEvent(Event& e) override;
 
 private:
-    Scope<Camera> m_editorCamera;
-    
-    // Editor sở hữu Framebuffer để vẽ Scene vào đó
+    void Viewport();
+    void Inspector();
+    void Hierachies();
+
+private:
     Scope<FrameBuffer> m_frameBuffer;
+    EditorCamera m_editorCamera;
+
+    // gizmo state
+    entt::entity m_selectedEntity = entt::null;
+    float m_rotationCache[3];
+    ImGuizmo::OPERATION m_gizmoOperation = ImGuizmo::TRANSLATE;
+    ImGuizmo::MODE m_gizmoMode = ImGuizmo::WORLD;
 
     // Viewport State
     ImVec2 m_viewportSize = { 0.0f, 0.0f };
+    ImVec2 m_lastMousePos = { -1.0f, -1.0f };
     bool m_viewportFocused = false;
     bool m_viewportHovered = false;
 };
 
-} // namespace Core::Editor
+} // namespace Core

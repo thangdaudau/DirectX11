@@ -23,27 +23,29 @@ struct BoxShape : public Shape
     float HalfExtentsX;
     float HalfExtentsY;
     float HalfExtentsZ;
-    PxBoxGeometry Geometry;
-
-    virtual ShapeType GetShapeType() const override { return ShapeType::Box; }
-    virtual const PxGeometry& GetGeometry() override
+    
+    ShapeType GetShapeType() const override { return ShapeType::Box; }
+    const PxGeometry& GetGeometry() override
     {
         Geometry = PxBoxGeometry(HalfExtentsX, HalfExtentsY, HalfExtentsZ);
         return Geometry;
     }
+private:
+    PxBoxGeometry Geometry;
 };
 
 struct SphereShape : public Shape
 {
     float Radius;
-    PxSphereGeometry Geometry;
-
-    virtual ShapeType GetShapeType() const override { return ShapeType::Sphere; }
-    virtual const PxGeometry& GetGeometry() override
+    
+    ShapeType GetShapeType() const override { return ShapeType::Sphere; }
+    const PxGeometry& GetGeometry() override
     {
         Geometry = PxSphereGeometry(Radius);
         return Geometry;
     }
+private:
+    PxSphereGeometry Geometry;
 };
 
 
@@ -51,25 +53,26 @@ struct CapsuleShape : public Shape
 {
     float Radius;
     float HalfHeight;
-    PxCapsuleGeometry Geometry;
     
-    virtual ShapeType GetShapeType() const override { return ShapeType::Capsule; }
-    virtual const PxGeometry& GetGeometry() override
+    ShapeType GetShapeType() const override { return ShapeType::Capsule; }
+    const PxGeometry& GetGeometry() override
     {
         Geometry = PxCapsuleGeometry(Radius, HalfHeight);
     }
+private:
+    PxCapsuleGeometry Geometry;
 };
 
 struct PlaneShape : public Shape
 {
-    PxPlaneGeometry Geometry;
-
-    virtual ShapeType GetShapeType() const override { return ShapeType::Plane; }
-    virtual const PxGeometry& GetGeometry() override
+    ShapeType GetShapeType() const override { return ShapeType::Plane; }
+    const PxGeometry& GetGeometry() override
     {
         Geometry = PxPlaneGeometry();
         return Geometry;
     }
+private:
+    PxPlaneGeometry Geometry;
 };
 
 } // namespace Core::Physics

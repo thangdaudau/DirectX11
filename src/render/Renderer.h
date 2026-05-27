@@ -20,9 +20,15 @@ struct PerObjectData // Vertex Shader slot 1
 
 class Mesh;
 class Material;
-struct MaterialData;        // Pixel Shader slot 0
 struct LightData;
+
+struct MaterialData;        // Pixel Shader slot 0
 struct LightingBufferData;  // Pixel Shader slot 1
+struct PerEntityData        // Pixel Shader slot 13
+{
+    int entityId;
+    float _pad[3];
+};
 
 struct PipelineKey
 {
@@ -39,10 +45,12 @@ struct PipelineKey
 struct DrawCommand
 {
     DirectX::XMMATRIX WorldTransform;
-    Mesh* MeshPtr = nullptr;
-    Material* MatetrialPtr = nullptr;
-    VertexShader* VertexShaderPtr = nullptr;
-    PixelShader* PixelShaderPtr = nullptr;
+    VertexBuffer* VertexBufferPtr   = nullptr;
+    IndexBuffer* IndexBufferPtr     = nullptr;
+    VertexShader* VertexShaderPtr   = nullptr;
+    PixelShader* PixelShaderPtr     = nullptr;
+    Material* MatetrialPtr          = nullptr;
+    uint32_t entityHandle           = 0xffffffff;
 };
 
 class Renderer
@@ -73,31 +81,9 @@ private:
     
     Scope<ConstantBuffer<MaterialData>> m_materialBuffer;       // Slot b0 (PS)
     Scope<ConstantBuffer<LightingBufferData>> m_lightingBuffer; // Slot b1 (PS)
+    Scope<ConstantBuffer<PerEntityData>> m_perEntityBuffer;     // Slot b14 (PS)
 
     std::map<PipelineKey, Scope<Pipeline>> m_pipelineCache;
-
-#ifdef DEBUG
-
-public:
-    static constexpr uint32_t MAX_DEBUG_VERTS = 10000;
-    struct DebugVertex
-    {
-        DirectX::XMFLOAT3 Position;
-        DirectX::XMFLOAT4 Color;
-    };
-
-    void SubmitDebugPoint(DirectX::XMFLOAT3 pos, DirectX::XMFLOAT4 color);
-    void SubmitDebugLine(DirectX::XMFLOAT3 a, DirectX::XMFLOAT3 b, DirectX::XMFLOAT4 color);
-    void FlushDebug();
-private:
-    std::vector<DebugVertex> m_debugPoints;
-    std::vector<DebugVertex> m_debugLines;
-    Scope<VertexBuffer> m_debugBuffer;
-    Scope<VertexShader> m_debugVS;
-    Scope<PixelShader> m_debugPS;
-    Scope<InputLayout> m_debugInputLayout;
-
-#endif
 };
 
 } // namespace Core

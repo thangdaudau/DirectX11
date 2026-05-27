@@ -1,11 +1,10 @@
-// Renderer::DrawMesh -> MaterialData
+// Renderer::DrawMesh -> Material::GetData
 cbuffer Material : register(b0)
 {
-    float4 u_ambient;
-    float4 u_diffuse;
-    float4 u_specular;
+    float3 u_diffuse;
+    float u_alpha;
+    float3 u_specular;
     float u_shininess;
-    float3 _padMaterial;
 };
 
 // Renderer::SubmitLighting
@@ -18,7 +17,7 @@ struct LightData
     float  Intensity;
     
     float3 Color;
-    uint   Type; // 0 = Directional, 1 = Point, 2 = Spot
+    int   Type; // 0 = Directional, 1 = Point, 2 = Spot
 
     float CutOff;
     float OuterCutOff;
@@ -36,6 +35,12 @@ cbuffer LightingBuffer : register(b1)
     uint  u_lightCount;
 };
 
+cbuffer EntityData : register(b13)
+{
+    int u_entityId;
+    float3 _pad;
+};
+
 struct PixelShaderInput {
     float4 clipPosition: SV_Position;
     float3 worldPosition: POSITION;
@@ -44,7 +49,8 @@ struct PixelShaderInput {
 };
 
 struct PixelShaderOutput {
-    float4 color: SV_Target;
+    float4 color: SV_Target0;
+    int entityId: SV_Target1;
 };
 
 PixelShaderOutput main(PixelShaderInput input) {
@@ -55,10 +61,11 @@ PixelShaderOutput main(PixelShaderInput input) {
     float ambientStrength = 0.1f;
     float specularStrength = 0.5f;
     
-    float3 outColor = u_ambient.rgb * ambientStrength;
+    float3 outColor = float3(0, 0, 0);
     for (int i = 0; i < u_lightCount; i++)
     {
         LightData L = u_lights[i];
+        float3 ambient = L.Color * ambientStrength;
         float3 LDir;
         float attenuation = 1.0f;
 
@@ -77,14 +84,14 @@ PixelShaderOutput main(PixelShaderInput input) {
         }
 
         float NdotL = max(dot(N, LDir), 0.0f);
-        float3 diffuse = u_diffuse.rgb * L.Color * NdotL;
+        float3 diffuse = u_diffuse * L.Color * NdotL;
         float3 specular = {0.0f, 0.0f, 0.0f};
         if (NdotL > 0.0f)
         {
             float3 H = normalize(LDir + V);
             float NdotH = max(dot(N, H), 0.0f);
             float specularFactor = pow(NdotH, u_shininess);
-            specular = u_specular.rgb * L.Color * specularFactor * specularStrength;
+            specular = u_specular * L.Color * specularFactor * specularStrength;
         }
         float spotItensity = 1.0f;
         if (L.Type == 2)
@@ -93,9 +100,10 @@ PixelShaderOutput main(PixelShaderInput input) {
             spotItensity = saturate((theta - L.OuterCutOff) / (L.CutOff - L.OuterCutOff));
         }
 
-        outColor += (diffuse + specular) * L.Intensity * spotItensity * attenuation;
+        outColor += (ambient + diffuse + specular) * L.Intensity * spotItensity * attenuation;
     }
 
-    output.color = float4(outColor, 1.0f);
+    output.color = float4(outColor, u_alpha);
+    output.entityId = u_entityId;
     return output;
 }

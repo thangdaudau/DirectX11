@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Event.h"
+#include "input/Mods.h"
+#include "input/MouseCodes.h"
 
 namespace Core {
 
@@ -30,14 +32,14 @@ private:
 class MouseButtonEvent : public Event
 {
 public:
-    int GetMouseButton() const { return m_button; }
-    int GetMods() const { return m_mods; }
+    Mouse GetMouseButton() const { return m_button; }
+    Mods GetMods() const { return m_mods; }
 
     EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryMouse | EventCategoryMouseButton)
 protected:
-    MouseButtonEvent(int button, int mods) : m_button(button), m_mods(mods) {}
-    int m_button;
-    int m_mods;
+    MouseButtonEvent(int button, int mods) : m_button(static_cast<Mouse>(button)), m_mods(static_cast<Mods>(mods)) {}
+    Mouse m_button;
+    Mods m_mods;
 };
 
 

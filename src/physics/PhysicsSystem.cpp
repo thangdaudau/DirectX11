@@ -5,7 +5,15 @@ namespace Core::Physics
     
 
 PhysicsSystem::PhysicsSystem(const PhysicsSetting &setting)
-: m_setting(setting) {}
+: m_setting(setting)
+{
+    Init();
+}
+
+PhysicsSystem::~PhysicsSystem()
+{
+    Cleanup();
+}
 
 void PhysicsSystem::Init()
 {
@@ -56,27 +64,6 @@ void PhysicsSystem::Init()
 	}
 }
 
-void PhysicsSystem::OnRuntimeStart()
-{
-    m_accumulator = 0.0f;
-}
-
-void PhysicsSystem::OnRuntimeStop()
-{
-    m_rigidBodyDynamics.clear();
-}
-
-void PhysicsSystem::Step(float dt)
-{
-    m_accumulator += dt;
-    while (m_accumulator >= m_setting.FixedDt)
-    {
-        m_scene->simulate(m_setting.FixedDt);
-        m_scene->fetchResults(true);
-        m_accumulator -= m_setting.FixedDt;
-    }
-}
-
 void PhysicsSystem::Cleanup()
 {
     PX_RELEASE(m_scene);
@@ -91,7 +78,28 @@ void PhysicsSystem::Cleanup()
     PX_RELEASE(m_foundation);
 }
 
-RigidBodyDynamic *PhysicsSystem::CreateRigidBody(const RigidBodySpec &spec)
+void PhysicsSystem::OnRuntimeStart()
+{
+    m_accumulator = 0.0f;
+}
+
+void PhysicsSystem::OnRuntimeStop()
+{
+    m_rigidBodies.clear();
+}
+
+void PhysicsSystem::Step(float dt)
+{
+    m_accumulator += dt;
+    while (m_accumulator >= m_setting.FixedDt)
+    {
+        m_scene->simulate(m_setting.FixedDt);
+        m_scene->fetchResults(true);
+        m_accumulator -= m_setting.FixedDt;
+    }
+}
+
+RigidBody *PhysicsSystem::CreateRigidBody(const RigidBodySpec &spec)
 {
     PxVec3 pxPos(spec.InitialPosition.x, spec.InitialPosition.y, spec.InitialPosition.z);
     PxQuat pxQuat(spec.InitialRotation.x, spec.InitialRotation.y, spec.InitialRotation.z, spec.InitialRotation.w);
@@ -99,7 +107,7 @@ RigidBodyDynamic *PhysicsSystem::CreateRigidBody(const RigidBodySpec &spec)
     PxMaterial* pxMaterial = m_physics->createMaterial(spec.StaticFriction, spec.DynamicFriction, spec.Restitution);
     
     PxTransform relativePose(PxQuat(PxHalfPi, PxVec3(0,0,1)));
-    
+    PxActor* actor = nullptr;
 
     if (spec.Type == RigidBodyType::Static)
     {
@@ -110,7 +118,8 @@ RigidBodyDynamic *PhysicsSystem::CreateRigidBody(const RigidBodySpec &spec)
         {
             actorShape->setLocalPose(relativePose);
         }
-        return nullptr;
+
+        actor = staticActor;
     }
 
     if (spec.Type == RigidBodyType::Dynamic)
@@ -125,11 +134,9 @@ RigidBodyDynamic *PhysicsSystem::CreateRigidBody(const RigidBodySpec &spec)
         PxRigidBodyExt::updateMassAndInertia(*dynamicActor, 1.0f);
         dynamicActor->setMass(spec.Mass);
 
-        m_rigidBodyDynamics.emplace_back(dynamicActor, false);
-        return &m_rigidBodyDynamics.back();
+        actor = dynamicActor;
     }
 
-    
     if (spec.Type == RigidBodyType::Kinematic)
     {
         PxRigidDynamic* dynamicActor = m_physics->createRigidDynamic(pxTransform);
@@ -143,12 +150,14 @@ RigidBodyDynamic *PhysicsSystem::CreateRigidBody(const RigidBodySpec &spec)
         dynamicActor->setMass(spec.Mass);
         dynamicActor->setRigidBodyFlag(PxRigidBodyFlag::eKINEMATIC, true);
 
-        m_rigidBodyDynamics.emplace_back(dynamicActor, true);
-        return &m_rigidBodyDynamics.back();
+        actor = dynamicActor;
     }
     
-    assert(false && "Wtf???");
-    return nullptr;
+    // actor->userData = ;
+    m_scene->addActor(*actor);
+    m_rigidBodies.emplace_back(actor, spec.Type);
+    
+    return &m_rigidBodies.back();
 }
 
 } // namespace Core::Physics

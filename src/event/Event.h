@@ -56,7 +56,7 @@ class EventDispatcher
 public:
     EventDispatcher(Event& event) : m_event(event) {}
 
-    // F sẽ là hàm xử lý: bool OnWindowResize(WindowResizeEvent& e)
+    // F sẽ là hàm xử lý, vd: bool OnWindowResize(WindowResizeEvent& e)
     template<typename T, typename F>
     bool Dispatch(const F& func)
     {

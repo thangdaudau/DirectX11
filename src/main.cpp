@@ -1,58 +1,58 @@
-#include "Application.h"
+#include "base/Application.h"
 
-// Editor::Scene & Data
-#include "editor/SceneNode.h"
-#include "editor/Components.h"
+// Scene & Data
+#include "scene/Components.h"
+#include "scene/Entity.h"
 
-//
-#include "math/Transform.h"
+// editor
+#include "editor/EditorLayer.h"
 
 // Resources
 #include "memory/AssetManager.h"
 #include "resource/VertexType.h"
 
 
+
 using namespace Core;
 using namespace DirectX;
 
-// --- DỮ LIỆU MẪU (CUBE) ---
 VertexType::VertexPosNormUV g_CubeVertices[] =
 {
-    // ===== Front Face (Z = -1) =====
-    { { -1, -1, -1 }, {  0,  0, -1 }, { 0, 1 } },
-    { { -1,  1, -1 }, {  0,  0, -1 }, { 0, 0 } },
-    { {  1,  1, -1 }, {  0,  0, -1 }, { 1, 0 } },
-    { {  1, -1, -1 }, {  0,  0, -1 }, { 1, 1 } },
+    // ===== Front Face (Z = -0.5) =====
+    { { -0.5f, -0.5f, -0.5f }, {  0,  0, -1 }, { 0, 1 } },
+    { { -0.5f,  0.5f, -0.5f }, {  0,  0, -1 }, { 0, 0 } },
+    { {  0.5f,  0.5f, -0.5f }, {  0,  0, -1 }, { 1, 0 } },
+    { {  0.5f, -0.5f, -0.5f }, {  0,  0, -1 }, { 1, 1 } },
 
-    // ===== Back Face (Z = +1) =====
-    { { -1, -1,  1 }, {  0,  0,  1 }, { 0, 1 } },
-    { {  1, -1,  1 }, {  0,  0,  1 }, { 1, 1 } },
-    { {  1,  1,  1 }, {  0,  0,  1 }, { 1, 0 } },
-    { { -1,  1,  1 }, {  0,  0,  1 }, { 0, 0 } },
+    // ===== Back Face (Z = +0.5) =====
+    { { -0.5f, -0.5f,  0.5f }, {  0,  0,  1 }, { 0, 1 } },
+    { {  0.5f, -0.5f,  0.5f }, {  0,  0,  1 }, { 1, 1 } },
+    { {  0.5f,  0.5f,  0.5f }, {  0,  0,  1 }, { 1, 0 } },
+    { { -0.5f,  0.5f,  0.5f }, {  0,  0,  1 }, { 0, 0 } },
 
-    // ===== Top Face (Y = +1) =====
-    { { -1,  1, -1 }, {  0,  1,  0 }, { 0, 1 } },
-    { { -1,  1,  1 }, {  0,  1,  0 }, { 0, 0 } },
-    { {  1,  1,  1 }, {  0,  1,  0 }, { 1, 0 } },
-    { {  1,  1, -1 }, {  0,  1,  0 }, { 1, 1 } },
+    // ===== Top Face (Y = +0.5) =====
+    { { -0.5f,  0.5f, -0.5f }, {  0,  1,  0 }, { 0, 1 } },
+    { { -0.5f,  0.5f,  0.5f }, {  0,  1,  0 }, { 0, 0 } },
+    { {  0.5f,  0.5f,  0.5f }, {  0,  1,  0 }, { 1, 0 } },
+    { {  0.5f,  0.5f, -0.5f }, {  0,  1,  0 }, { 1, 1 } },
 
-    // ===== Bottom Face (Y = -1) =====
-    { { -1, -1, -1 }, {  0, -1,  0 }, { 0, 1 } },
-    { {  1, -1, -1 }, {  0, -1,  0 }, { 1, 1 } },
-    { {  1, -1,  1 }, {  0, -1,  0 }, { 1, 0 } },
-    { { -1, -1,  1 }, {  0, -1,  0 }, { 0, 0 } },
+    // ===== Bottom Face (Y = -0.5) =====
+    { { -0.5f, -0.5f, -0.5f }, {  0, -1,  0 }, { 0, 1 } },
+    { {  0.5f, -0.5f, -0.5f }, {  0, -1,  0 }, { 1, 1 } },
+    { {  0.5f, -0.5f,  0.5f }, {  0, -1,  0 }, { 1, 0 } },
+    { { -0.5f, -0.5f,  0.5f }, {  0, -1,  0 }, { 0, 0 } },
 
-    // ===== Left Face (X = -1) =====
-    { { -1, -1,  1 }, { -1,  0,  0 }, { 0, 1 } },
-    { { -1,  1,  1 }, { -1,  0,  0 }, { 0, 0 } },
-    { { -1,  1, -1 }, { -1,  0,  0 }, { 1, 0 } },
-    { { -1, -1, -1 }, { -1,  0,  0 }, { 1, 1 } },
+    // ===== Left Face (X = -0.5) =====
+    { { -0.5f, -0.5f,  0.5f }, { -1,  0,  0 }, { 0, 1 } },
+    { { -0.5f,  0.5f,  0.5f }, { -1,  0,  0 }, { 0, 0 } },
+    { { -0.5f,  0.5f, -0.5f }, { -1,  0,  0 }, { 1, 0 } },
+    { { -0.5f, -0.5f, -0.5f }, { -1,  0,  0 }, { 1, 1 } },
 
-    // ===== Right Face (X = +1) =====
-    { {  1, -1, -1 }, {  1,  0,  0 }, { 0, 1 } },
-    { {  1,  1, -1 }, {  1,  0,  0 }, { 0, 0 } },
-    { {  1,  1,  1 }, {  1,  0,  0 }, { 1, 0 } },
-    { {  1, -1,  1 }, {  1,  0,  0 }, { 1, 1 } },
+    // ===== Right Face (X = +0.5) =====
+    { {  0.5f, -0.5f, -0.5f }, {  1,  0,  0 }, { 0, 1 } },
+    { {  0.5f,  0.5f, -0.5f }, {  1,  0,  0 }, { 0, 0 } },
+    { {  0.5f,  0.5f,  0.5f }, {  1,  0,  0 }, { 1, 0 } },
+    { {  0.5f, -0.5f,  0.5f }, {  1,  0,  0 }, { 1, 1 } },
 };
 
 
@@ -65,49 +65,42 @@ uint32_t g_CubeIndices[] = {
     20, 21, 22, 20, 22, 23  // Right
 };
 
+
 class Sandbox : public Application
 {
 public:
     Sandbox() : Application("My DirectX11 Editor")
     {
-        // 1. Khởi tạo dữ liệu Editor::Scene (Load Resources, tạo Node)
         InitEditorScene();
-
-        // 2. Gắn Editor Layer vào để nó quản lý việc vẽ và điều khiển Camera
-        PushLayer(CreateScope<Editor::EditorLayer>());
+        PushLayer(CreateScope<EditorLayer>());
     }
 
     ~Sandbox() = default;
 
     void InitEditorScene()
     {
-        [[maybe_unused]] Editor::Scene* editorScene = GetEditorScene();
-        if (!editorScene) return;
+        [[maybe_unused]] Scene* scene = GetScene();
+        if (!scene) return;
 
-        // --- BƯỚC 1: LOAD ASSETS ---
-        [[maybe_unused]] AssetHandle vsHandle = AssetManager::GetVertexShader(L"../../assets/Shaders/PhongVS.hlsl");
-        [[maybe_unused]] AssetHandle psHandle = AssetManager::GetPixelShader(L"../../assets/Shaders/PhongPS.hlsl");
-        [[maybe_unused]] AssetHandle lightPsHandle = AssetManager::GetPixelShader(L"../../assets/Shaders/Unlit.hlsl");
-        
-        // Tạo Material từ Pipeline
-        [[maybe_unused]] AssetHandle cubeMatHandle = AssetManager::CreateMaterial(vsHandle, psHandle);
-        [[maybe_unused]] AssetHandle lightMatHandle = AssetManager::CreateMaterial(vsHandle, lightPsHandle);        
-
-
-        // Tạo Mesh từ dữ liệu thô (Cube)
-        [[maybe_unused]] AssetHandle cubeMeshHandle = AssetManager::CreateMesh(
-            "CubeMesh",
+        Entity box = scene->CreateEntity("box");
+        auto& boxMesh = box.AddComponent<MeshRendererComponent>();
+        boxMesh.MeshHandle = AssetManager::CreateMesh(
+            "cube",
             g_CubeVertices, sizeof(g_CubeVertices),
             g_CubeIndices, sizeof(g_CubeIndices),
             sizeof(g_CubeVertices[0])
         );
+        boxMesh.MaterialHandle = AssetManager::CreateMaterial(
+            AssetManager::GetVertexShader(CORE_SOURCE_DIR"/assets/Shaders/PhongVS.hlsl"),
+            AssetManager::GetPixelShader(CORE_SOURCE_DIR"/assets/Shaders/PhongPS.hlsl")
+        );
+
+        Entity sun = scene->CreateEntity("sun");
+        auto& lightComp = sun.AddComponent<LightComponent>();
+        lightComp.Data.Type = LightType::Directional;
     }
 
-    // Application yêu cầu implement OnUpdate, nhưng Editor::EditorLayer đã lo hết rồi
-    void OnUpdate(float dt) override 
-    {
-        // Có thể thêm logic toàn cục ở đây (VD: FPS Counter log)
-    }
+    void OnUpdate(float dt) override {}
 
 private:
 };

@@ -10,7 +10,7 @@ public:
     bool CreateSwapChainResources();
     bool CreateDepthStencil();
     void DestroySwapChainResources();
-    void OnResize(int width, int height);
+    void ResizeBackBuffer(int width, int height);
     void BindBackBuffer();
     void Present(bool vsync);
     void Terminate();
@@ -29,7 +29,7 @@ private:
     ComPtr<IDXGISwapChain> m_swapchain = nullptr;
     ComPtr<ID3D11RenderTargetView> m_rtView = nullptr;
     ComPtr<ID3D11DepthStencilView> m_dsView = nullptr;
-#ifdef DEBUG
+#ifdef CORE_DEBUG
     ComPtr<ID3D11Debug> m_debugger = nullptr;
 #endif
 };

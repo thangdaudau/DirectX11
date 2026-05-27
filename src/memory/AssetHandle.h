@@ -3,9 +3,9 @@
 namespace Core
 {
 
-using AssetHandle = uint64_t;
+using AssetHandle = UUID;
 
 // Số 0 là handle không hợp lệ
-constexpr AssetHandle AssetHandle_None = 0;
+constexpr AssetHandle AssetHandle_None(0ull);
 
 } // namespace Core

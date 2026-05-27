@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Event.h"
+#include "input/KeyCodes.h"
+#include "input/Mods.h"
 
 namespace Core
 {
@@ -8,15 +10,15 @@ namespace Core
 class KeyEvent : public Event
 {
 public:
-    int GetKeyCode() const { return m_keyCode; }
-    int GetMods() const { return m_mods; }
+    Key GetKeyCode() const { return m_keyCode; }
+    Mods GetMods() const { return m_mods; }
 
     EVENT_CLASS_CATEGORY(EventCategoryInput | EventCategoryKeyboard)
 
 protected:
-    KeyEvent(int keycode, int mods) : m_keyCode(keycode), m_mods(mods) {}
-    int m_keyCode;
-    int m_mods;
+    KeyEvent(int keycode, int mods) : m_keyCode(static_cast<Key>(keycode)), m_mods(static_cast<Mods>(mods)) {}
+    Key m_keyCode;
+    Mods m_mods;
 };
 
 

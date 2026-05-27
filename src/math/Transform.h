@@ -3,76 +3,59 @@
 namespace Core::Math
 {
 
-struct Transform
+inline DirectX::XMMATRIX ComputeWorldMatrix(
+    const DirectX::XMFLOAT3& position, 
+    const DirectX::XMFLOAT4& quaternionRotation, 
+    const DirectX::XMFLOAT3& scale)
 {
-    DirectX::XMFLOAT3 Position              = { 0.0f, 0.0f, 0.0f };
-    DirectX::XMFLOAT4 QuaternionRotation    = { 0.0f, 0.0f, 0.0f, 1.0f }; // Identity Quat
-    DirectX::XMFLOAT3 Scale                 = { 1.0f, 1.0f, 1.0f };
+    DirectX::XMMATRIX mScale = DirectX::XMMatrixScaling(scale.x, scale.y, scale.z);
+    DirectX::XMVECTOR q = DirectX::XMLoadFloat4(&quaternionRotation);
+    DirectX::XMMATRIX mRot = DirectX::XMMatrixRotationQuaternion(DirectX::XMQuaternionNormalize(q));
+    DirectX::XMMATRIX mTrans = DirectX::XMMatrixTranslation(position.x, position.y, position.z);
 
-    // Helper: Get World Matrix
-    DirectX::XMMATRIX GetWorldMatrix() const
-    {
-        DirectX::XMMATRIX mScale = DirectX::XMMatrixScaling(Scale.x, Scale.y, Scale.z);
-        // Load Quaternion từ XMFLOAT4
-        DirectX::XMVECTOR q = DirectX::XMLoadFloat4(&QuaternionRotation);
-        DirectX::XMMATRIX mRot = DirectX::XMMatrixRotationQuaternion(DirectX::XMQuaternionNormalize(q));
-        DirectX::XMMATRIX mTrans = DirectX::XMMatrixTranslation(Position.x, Position.y, Position.z);
+    return mScale * mRot * mTrans;
+}
 
-        return mScale * mRot * mTrans;
-    }
+inline void DecomposeWorldMatrix(
+    DirectX::XMMATRIX worldMatrix,
+    DirectX::XMFLOAT3* position, 
+    DirectX::XMFLOAT4* quaternionRotation, 
+    DirectX::XMFLOAT3* scale)
+{
+    CORE_ASSERT(position && quaternionRotation && scale, "Tất cả đều không được là nullptr");
+    DirectX::XMVECTOR vScale;
+    DirectX::XMVECTOR vRotQuat;
+    DirectX::XMVECTOR vTrans;
+    bool success = DirectX::XMMatrixDecompose(&vScale, &vRotQuat, &vTrans, worldMatrix);
+    CORE_ASSERT(success, "Ma trận suy biến (ví dụ: Scale = 0 ở một trục nào đó)");
 
-    // --- Rotation Helpers (Dùng Quaternion để tránh Gimbal Lock) ---
+    DirectX::XMStoreFloat3(position, vTrans);
+    DirectX::XMStoreFloat4(quaternionRotation, vRotQuat);
+    DirectX::XMStoreFloat3(scale, vScale);
+}
 
-    void RotateLocal(float dPitch, float dYaw, float dRoll)
-    {
-        DirectX::XMVECTOR qDelta = DirectX::XMQuaternionRotationRollPitchYaw(dPitch, dYaw, dRoll);
-        DirectX::XMVECTOR qCurrent = DirectX::XMLoadFloat4(&QuaternionRotation);
-        
-        // Local: Multiply Delta * Current
-        DirectX::XMStoreFloat4(&QuaternionRotation, 
-            DirectX::XMQuaternionNormalize(DirectX::XMQuaternionMultiply(qDelta, qCurrent)));
-    }
+inline DirectX::XMFLOAT3 QuatenionToPitchYawRoll(const DirectX::XMFLOAT4& quat)
+{
+    // X rotation
+    float sinX = 2.0f * (quat.w * quat.x + quat.y * quat.z);
+    float cosX = 1.0f - 2.0f * (quat.x * quat.x + quat.y * quat.y);
+    float x = std::atan2(sinX, cosX);
 
-    void RotateGlobal(float dPitch, float dYaw, float dRoll)
-    {
-        DirectX::XMVECTOR qDelta = DirectX::XMQuaternionRotationRollPitchYaw(dPitch, dYaw, dRoll);
-        DirectX::XMVECTOR qCurrent = DirectX::XMLoadFloat4(&QuaternionRotation);
+    // Y rotation
+    float sinY = 2.0f * (quat.w * quat.y - quat.z * quat.x);
+    float y;
 
-        // Global: Multiply Current * Delta
-        DirectX::XMStoreFloat4(&QuaternionRotation, 
-            DirectX::XMQuaternionNormalize(DirectX::XMQuaternionMultiply(qCurrent, qDelta)));
-    }
+    if (std::abs(sinY) >= 1.0f)
+        y = std::copysign(DirectX::XM_PI / 2.0f, sinY);
+    else
+        y = std::asin(sinY);
 
-    // --- Euler Conversion (Chỉ dùng cho Editor UI) ---
-    
-    DirectX::XMFLOAT3 GetEulerAngles() const
-    {
-        DirectX::XMFLOAT4 q = QuaternionRotation;
-        
-        // Thuật toán convert Quat -> Euler (Standard)
-        float sinr_cosp = 2 * (q.w * q.x + q.y * q.z);
-        float cosr_cosp = 1 - 2 * (q.x * q.x + q.y * q.y);
-        float roll = std::atan2(sinr_cosp, cosr_cosp);
+    // Z rotation
+    float sinZ = 2.0f * (quat.w * quat.z + quat.x * quat.y);
+    float cosZ = 1.0f - 2.0f * (quat.y * quat.y + quat.z * quat.z);
+    float z = std::atan2(sinZ, cosZ);
 
-        float sinp = 2 * (q.w * q.y - q.z * q.x);
-        float pitch = 0;
-        if (std::abs(sinp) >= 1)
-            pitch = std::copysign(DirectX::XM_PI / 2, sinp);
-        else
-            pitch = std::asin(sinp);
-
-        float siny_cosp = 2 * (q.w * q.z + q.x * q.y);
-        float cosy_cosp = 1 - 2 * (q.y * q.y + q.z * q.z);
-        float yaw = std::atan2(siny_cosp, cosy_cosp);
-
-        return { pitch, yaw, roll };
-    }
-
-    void SetRotationFromEuler(float pitch, float yaw, float roll)
-    {
-        DirectX::XMStoreFloat4(&QuaternionRotation, 
-            DirectX::XMQuaternionRotationRollPitchYaw(pitch, yaw, roll));
-    }
-};
+    return { x, y, z }; // pitch yaw roll
+}
 
 } // namespace Core::Math

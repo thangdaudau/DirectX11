@@ -1,6 +1,7 @@
 #pragma once
 
 #include "Layer.h"
+#include "render/Direct3D.h"
 
 namespace Core
 {
@@ -8,12 +9,11 @@ namespace Core
 class ImGuiLayer : public Layer
 {
 public:
-    ImGuiLayer();
+    ImGuiLayer(GLFWwindow* nativeWindow, Direct3D* direct3D);
     ~ImGuiLayer();
 
     virtual void OnAttach() override;
     virtual void OnDetach() override;
-    // Chúng ta không dùng OnUpdate cho ImGui, chỉ dùng render
     virtual void OnImGuiRender() override; 
     virtual void OnEvent(Event& e) override;
 
@@ -23,6 +23,8 @@ public:
 
 private:
     // float m_Time = 0.0f;
+    GLFWwindow* m_nativeWindow;
+    Direct3D* m_direct3D;
 };
 
 } // namespace Core

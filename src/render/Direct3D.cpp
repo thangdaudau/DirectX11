@@ -18,7 +18,7 @@ bool Direct3D::Init(HWND windowHandler, int width, int height)
     };
     
     UINT deviceFlags = D3D11_CREATE_DEVICE_BGRA_SUPPORT;
-#ifdef DEBUG
+#ifdef CORE_DEBUG
     deviceFlags |= D3D11_CREATE_DEVICE_DEBUG;
 #endif
 
@@ -35,7 +35,7 @@ bool Direct3D::Init(HWND windowHandler, int width, int height)
     desc.BufferCount = 2;
     desc.OutputWindow = windowHandler;
     desc.Windowed = TRUE;
-    desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_SEQUENTIAL;
+    desc.SwapEffect = DXGI_SWAP_EFFECT_FLIP_DISCARD;
     desc.Flags = {};
 
     HRESULT hr = D3D11CreateDeviceAndSwapChain(
@@ -61,7 +61,7 @@ bool Direct3D::Init(HWND windowHandler, int width, int height)
     if (!CreateSwapChainResources()) {
         return false;
     }
-#ifdef DEBUG
+#ifdef CORE_DEBUG
     if (FAILED(m_device.As(&m_debugger))) {
         CORE_ERROR("D3D11: Failed to get the debug layer from the device");
     }
@@ -132,10 +132,11 @@ void Direct3D::DestroySwapChainResources()
     m_dsView.Reset();
 }
 
-void Direct3D::OnResize(int width, int height)
+void Direct3D::ResizeBackBuffer(int width, int height)
 {
     m_swapChainWidth = width;
     m_swapChainHeight = height;
+    m_context->ClearState();
     m_context->Flush();
     DestroySwapChainResources();
     if (FAILED(m_swapchain->ResizeBuffers(
@@ -164,7 +165,7 @@ void Direct3D::BindBackBuffer()
 
 void Direct3D::Present(bool vsync)
 {
-    assert(SUCCEEDED(m_swapchain->Present(vsync ? 1: 0, 0)));
+    CORE_ASSERT(SUCCEEDED(m_swapchain->Present(vsync ? 1: 0, 0)));
 }
 
 void Direct3D::Terminate()
@@ -173,7 +174,7 @@ void Direct3D::Terminate()
         m_context->ClearState();
         m_context->Flush();
     }
-#ifdef DEBUG
+#ifdef CORE_DEBUG
     // m_rtView.Reset();
     // m_dsView.Reset();
     // m_swapchain.Reset();

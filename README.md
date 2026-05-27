@@ -1,13 +1,26 @@
-# Clone dự án này
-```
-git clone --recurse-submodules https://github.com/thangdaudau/DirectX11.git
-```
+# TODO
+- Editor
+    - Menu Bar
+    - Panel
+        - Scene view (world editor) - Game view (game world) gọi chung là Viewport
+            - ...
+        - Inspector
+            - ~~Mouse picking~~
+            - ImGuizmo
+        - Hierarchy
+        - Project browser
+        - Console
+    - Profiling
+    - Picking object (GPU picking)
+        - [1](https://www.youtube.com/watch?v=wYVaIOUhz6s&list=PLlrATfBNZ98dC-V-N3m0Go4deliWHPFwT&index=96)
+        - [2](https://www.rastertek.com/dx11win10tut47.html)
+        - [3](https://www.youtube.com/watch?v=71G-PVpaVk8)
 
-# Tài liệu tham khảo phần physics/
-- [Rigid body dynamics](https://graphics.stanford.edu/courses/cs448b-00-winter/papers/phys_model.pdf)
-- [Box2D](https://box2d.org/publications/)
-- [Blog của ông cháu Đài Loan](https://allenchou.net/game-physics-series/)
-- [ReactPhysics3D - ContactSolverSystem.cpp](https://github.com/DanielChappuis/reactphysics3d)
+- Tích hợp [DirectXMesh](https://github.com/microsoft/DirectXMesh)
+- Physics
+    - Abitrary collider shape
+    - Triến khai PhysicsSystem::Poll để đồng bộ transform từ Physics lên Scene bằng gPhysicsScene->getActiveActors và actor->userData (map về Entity)
+- [Materials](https://www.barradeau.com/nicoptere/dump/materials.html)
 
-# Note
-Phần xử lý va chạm (collision response) nằm ở Core::PhysicsSystem::SolveConstraints
+- Debug
+    - Cho phép vẽ point/line (mặc định của Direct3D đần vl, một point vẽ đúng một pixel ạ lạy bố)

@@ -1,7 +1,6 @@
 #include "Renderer.h"
-#include "resource/Mesh.h"
-#include "resource/Material.h"
 #include "Light.h"
+#include "Material.h"
 
 
 namespace Core
@@ -15,18 +14,7 @@ Renderer::Renderer(Direct3D *direct3D)
     m_perObjectBuffer = CreateScope<ConstantBuffer<PerObjectData>>(direct3D);
     m_materialBuffer = CreateScope<ConstantBuffer<MaterialData>>(direct3D);
     m_lightingBuffer = CreateScope<ConstantBuffer<LightingBufferData>>(direct3D);
-
-#ifdef DEBUG
-
-    m_debugBuffer = CreateScope<VertexBuffer>(direct3D, nullptr, 
-                    MAX_DEBUG_VERTS, 
-                    (uint32_t)sizeof(DebugVertex),
-                    D3D11_USAGE_DYNAMIC);
-    m_debugVS = CreateScope<VertexShader>(direct3D, L"../../assets/Shaders/VertexShaderBasic.hlsl");
-    m_debugPS = CreateScope<PixelShader>(direct3D, L"../../assets/Shaders/PixelShaderBasic.hlsl");
-    m_debugInputLayout = CreateScope<InputLayout>(direct3D, m_debugVS->GetBlob(), m_debugVS->GetInputLayoutDesc());
-    
-#endif
+    m_perEntityBuffer = CreateScope<ConstantBuffer<PerEntityData>>(direct3D);
 }
 
 Renderer::~Renderer()
@@ -106,12 +94,17 @@ void Renderer::Flush()
         m_perObjectBuffer->Update(objectData);
         m_perObjectBuffer->BindVS(1);
 
-        cmd.MeshPtr->GetVertexBuffer()->Bind(0);
-        if (cmd.MeshPtr->HasIndexBuffer()) {
-            cmd.MeshPtr->GetIndexBuffer()->Bind();
-            m_direct3D->GetContext()->DrawIndexed(cmd.MeshPtr->GetIndexBuffer()->GetIndexCount(), 0, 0);
+        PerEntityData entityData;
+        entityData.entityId = (int)cmd.entityHandle;
+        m_perEntityBuffer->Update(entityData);
+        m_perEntityBuffer->BindPS(13);
+
+        cmd.VertexBufferPtr->Bind(0);
+        if (cmd.IndexBufferPtr != nullptr) {
+            cmd.IndexBufferPtr->Bind();
+            m_direct3D->GetContext()->DrawIndexed(cmd.IndexBufferPtr->GetIndexCount(), 0, 0);
         } else {
-            m_direct3D->GetContext()->Draw(cmd.MeshPtr->GetVertexBuffer()->GetVertexCount(), 0);
+            m_direct3D->GetContext()->Draw(cmd.VertexBufferPtr->GetVertexCount(), 0);
         }
     }
     m_drawCommands.clear();
@@ -127,6 +120,8 @@ Pipeline* Renderer::GetOrCreatePipeline(VertexShader* vs, PixelShader* ps)
         return it->second.get();
     }
 
+    // WARNING: vs = nullptr, ps = nullptr
+    // Nếu mà mò debug callstack đến đây thì khả năng là VertexShader và PixelShader đã bị truyền sai thứ tự ở đâu đó
     auto inputLayout = CreateScope<InputLayout>(
         m_direct3D, 
         vs->GetBlob(), 
@@ -145,43 +140,5 @@ Pipeline* Renderer::GetOrCreatePipeline(VertexShader* vs, PixelShader* ps)
     
     return ptr;
 }
-
-
-#ifdef DEBUG
-
-void Renderer::SubmitDebugPoint(DirectX::XMFLOAT3 pos, DirectX::XMFLOAT4 color)
-{
-    m_debugPoints.emplace_back(pos, color);
-}
-
-void Renderer::SubmitDebugLine(DirectX::XMFLOAT3 a, DirectX::XMFLOAT3 b, DirectX::XMFLOAT4 color)
-{
-    m_debugLines.emplace_back(a, color);
-    m_debugLines.emplace_back(b, color);
-}
-
-void Renderer::FlushDebug()
-{
-    auto context = m_direct3D->GetContext();
-    context->VSSetShader(m_debugVS->GetShader(), nullptr, 0);
-    context->PSSetShader(m_debugPS->GetShader(), nullptr, 0);
-    context->IASetInputLayout(m_debugInputLayout->GetLayout());
-    {
-        context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_POINTLIST);
-        m_debugBuffer->Update(m_debugPoints.data(), (uint32_t)m_debugPoints.size());
-        m_debugBuffer->Bind(0);
-        context->Draw((uint32_t)m_debugPoints.size(), 0);
-        m_debugPoints.clear();
-    }
-    {
-        context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_LINELIST);
-        m_debugBuffer->Update(m_debugLines.data(), (uint32_t)m_debugLines.size());
-        m_debugBuffer->Bind(0);
-        context->Draw((uint32_t)m_debugLines.size(), 0);
-        m_debugLines.clear();
-    }
-}
-
-#endif
 
 } // namespace Core

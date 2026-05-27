@@ -26,16 +26,17 @@ struct RigidBodySpec
 };
 
 
-class RigidBodyDynamic
+class RigidBody
 {
 public:
-    RigidBodyDynamic(PxRigidDynamic* rigidActor, bool isKinematic);
-    DirectX::XMFLOAT3 GetPosition();
-    DirectX::XMFLOAT4 GetRotation();
+    RigidBody(PxActor* rigidActor, RigidBodyType type);
+    DirectX::XMFLOAT3 GetPosition() const;
+    DirectX::XMFLOAT4 GetRotation() const;
+    RigidBodyType GetType() const;
 
 private:
-    PxRigidDynamic* m_rigidActor;
-    bool m_isKinematic;
+    PxActor* m_rigidActor;
+    RigidBodyType m_type;
 };
 
 } // namespace Core::Physics

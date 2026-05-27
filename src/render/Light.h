@@ -6,6 +6,13 @@ namespace Core
 
 #define MAX_LIGHTS 16 // Đủ dùng cho Forward Rendering cơ bản
 
+enum class LightType
+{
+    Directional,
+    Point,
+    Spot
+};
+
 struct LightData
 {
     DirectX::XMFLOAT3 Position  = { 0, 0, 0 };
@@ -14,8 +21,8 @@ struct LightData
     DirectX::XMFLOAT3 Direction = { 0, -1, 0 };                     // Directional Light Dir / Spot Dir
     float Intensity             = 1.0f;
     
-    DirectX::XMFLOAT3 Color     = { 1, 0.9f, 0.8f };
-    uint32_t Type               = 0;                                // 0: Directional, 1: Point, 2: Spot
+    DirectX::XMFLOAT3 Color     = { 1.0f, 0.9f, 0.84f };
+    LightType Type              = LightType::Directional;                                // 0: Directional, 1: Point, 2: Spot
 
     float CutOff                = 0.91f;                            // 25 degrees
     float OuterCutOff           = 0.82f;                            // 31 degrees

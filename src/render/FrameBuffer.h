@@ -25,6 +25,8 @@ public:
     // Gọi sau khi render Game xong (để trả lại quyền cho ImGui vẽ lên màn hình chính)
     void Unbind();
 
+    int ReadPixel(int x, int y);
+
     // Lấy cái Texture ID để ném cho ImGui hiển thị
     ID3D11ShaderResourceView* GetShaderResourceView() const { return m_shaderResourceView.Get(); }
 
@@ -38,10 +40,13 @@ private:
     FrameBufferDesc m_desc;
 
     ComPtr<ID3D11Texture2D> m_colorTexture;
-    ComPtr<ID3D11ShaderResourceView> m_shaderResourceView;
     ComPtr<ID3D11RenderTargetView> m_renderTargetView;
-
+    ComPtr<ID3D11ShaderResourceView> m_shaderResourceView;
     ComPtr<ID3D11Texture2D> m_depthTexture;
     ComPtr<ID3D11DepthStencilView> m_depthStencilView;
+
+    ComPtr<ID3D11Texture2D> m_stagingTexture;
+    ComPtr<ID3D11Texture2D> m_entityIdTexture;
+    ComPtr<ID3D11RenderTargetView> m_entityIdRTV;
 };
 } // namespace Core

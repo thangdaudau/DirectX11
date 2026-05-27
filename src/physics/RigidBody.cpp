@@ -4,19 +4,26 @@ namespace Core::Physics
 {
 //
 
-RigidBodyDynamic::RigidBodyDynamic(PxRigidDynamic *rigidActor, bool isKinematic)
-: m_rigidActor(rigidActor), m_isKinematic(isKinematic) {}
+RigidBody::RigidBody(PxActor *rigidActor, RigidBodyType type)
+: m_rigidActor(rigidActor), m_type(type) {}
 
-DirectX::XMFLOAT3 RigidBodyDynamic::GetPosition()
+DirectX::XMFLOAT3 RigidBody::GetPosition() const
 {
-    PxVec3 pxPos = m_rigidActor->getGlobalPose().p;
+    CORE_ASSERT(m_type != RigidBodyType::Static);
+    PxVec3 pxPos = ((PxRigidDynamic*)m_rigidActor)->getGlobalPose().p;
     return DirectX::XMFLOAT3(pxPos.x, pxPos.y, pxPos.z);
 }
 
-DirectX::XMFLOAT4 RigidBodyDynamic::GetRotation()
+DirectX::XMFLOAT4 RigidBody::GetRotation() const
 {
-    PxQuat pxQuat = m_rigidActor->getGlobalPose().q;
+    CORE_ASSERT(m_type != RigidBodyType::Static);
+    PxQuat pxQuat = ((PxRigidDynamic*)m_rigidActor)->getGlobalPose().q;
     return DirectX::XMFLOAT4(pxQuat.x, pxQuat.y, pxQuat.z, pxQuat.z);
+}
+
+RigidBodyType RigidBody::GetType() const
+{
+    return m_type;
 }
 
 } // namespace Core::Physics
