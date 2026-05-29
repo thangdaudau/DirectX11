@@ -11,7 +11,7 @@ class EditorLayer : public Layer
 {
 public:
     EditorLayer();
-    virtual ~EditorLayer() = default;
+    ~EditorLayer() = default;
 
     void OnAttach() override;
     void OnDetach() override;
@@ -21,9 +21,10 @@ public:
     void OnImGuiRender() override;
 
 private:
+    void SetSelectedEntity(entt::entity selectedEntity);
     void Viewport();
     void Inspector();
-    void Hierachies();
+    void Hierarchy();
 
 private:
     Scope<FrameBuffer> m_frameBuffer;

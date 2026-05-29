@@ -17,12 +17,6 @@ public:
 
     bool HasIndexBuffer() const { return m_indexBuffer != nullptr; }
 
-    uint32_t GetDrawCount() const 
-    {
-        if (m_indexBuffer) return m_indexBuffer->GetIndexCount();
-        return m_vertexBuffer->GetVertexCount();
-    }
-
     const std::string& GetName() const { return m_name; }
 
 private:

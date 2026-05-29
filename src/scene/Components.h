@@ -28,9 +28,9 @@ struct TransformComponent
     DirectX::XMFLOAT3 Scale                 = { 1.0f, 1.0f, 1.0f };
 };
 
+// !!! Cảnh báo, cần phải đồng bộ LightComponent::Data::Position với TransformComponent::Position
 struct LightComponent
 {
-    // Data
     LightData Data;
 };
 

@@ -12,10 +12,9 @@ public:
     ImGuiLayer(GLFWwindow* nativeWindow, Direct3D* direct3D);
     ~ImGuiLayer();
 
-    virtual void OnAttach() override;
-    virtual void OnDetach() override;
-    virtual void OnImGuiRender() override; 
-    virtual void OnEvent(Event& e) override;
+    void OnAttach() override;
+    void OnDetach() override;
+    void OnEvent(Event& e) override;
 
     // Hai hàm này để bắt đầu và kết thúc frame vẽ UI
     void Begin();

@@ -3,18 +3,14 @@
     - Menu Bar
     - Panel
         - Scene view (world editor) - Game view (game world) gọi chung là Viewport
-            - ...
         - Inspector
             - ~~Mouse picking~~
-            - ImGuizmo
+            - ~~Gizmo~~
         - Hierarchy
         - Project browser
         - Console
     - Profiling
-    - Picking object (GPU picking)
-        - [1](https://www.youtube.com/watch?v=wYVaIOUhz6s&list=PLlrATfBNZ98dC-V-N3m0Go4deliWHPFwT&index=96)
-        - [2](https://www.rastertek.com/dx11win10tut47.html)
-        - [3](https://www.youtube.com/watch?v=71G-PVpaVk8)
+    - ~~Picking object (GPU picking) [1](https://www.youtube.com/watch?v=wYVaIOUhz6s&list=PLlrATfBNZ98dC-V-N3m0Go4deliWHPFwT&index=96) [2](https://www.rastertek.com/dx11win10tut47.html) [3](https://www.youtube.com/watch?v=71G-PVpaVk8)~~
 
 - Tích hợp [DirectXMesh](https://github.com/microsoft/DirectXMesh)
 - Physics

@@ -21,7 +21,7 @@ void EditorLayer::OnAttach()
     
     // Init Camera (Scope)
     m_editorCamera = EditorCamera(width, height);
-    m_editorCamera.SetPosition({ 5.0f, 5.0f, -5.0f });
+    m_editorCamera.SetPosition({ 5.0f, 5.0f, 5.0f });
     m_editorCamera.SetLookAt({0.0f, 0.0f, 0.0f});
 }
 
@@ -31,19 +31,11 @@ void EditorLayer::OnEvent(Event& e) {
     EventDispatcher dispatcher(e);
 
     dispatcher.Dispatch<MouseButtonPressedEvent>([this](MouseButtonPressedEvent& e) {
-        if (e.GetMouseButton() == Mouse::ButtonLeft && m_viewportHovered && !(ImGuizmo::IsUsing() && ImGuizmo::IsOver()) && !ImGuizmo::IsViewManipulateHovered())
+        if (e.GetMouseButton() == Mouse::ButtonLeft && m_viewportHovered && !ImGuizmo::IsOver() && !ImGuizmo::IsViewManipulateHovered())
         {
             int pixel = m_frameBuffer->ReadPixel((int)m_lastMousePos.x, (int)m_lastMousePos.y);
-            m_selectedEntity = pixel == -1 ? entt::null : (entt::entity)pixel;
-
-            if (m_selectedEntity != entt::null)
-            {
-                Entity entity = Application::Get().GetScene()->GetEntity(m_selectedEntity);
-                auto [pitch, yaw, roll] = Math::QuatenionToPitchYawRoll(entity.GetComponent<TransformComponent>().QuaternionRotation);
-                m_rotationCache[0] = DirectX::XMConvertToDegrees(pitch);
-                m_rotationCache[1] = DirectX::XMConvertToDegrees(yaw);
-                m_rotationCache[2] = DirectX::XMConvertToDegrees(roll);
-            }
+            entt::entity selectedEntity = pixel != -1 ? static_cast<entt::entity>(pixel) : entt::null;
+            SetSelectedEntity(selectedEntity);
         }
         return false;
     });
@@ -75,10 +67,30 @@ void EditorLayer::OnUpdate(float dt)
 
 void EditorLayer::OnImGuiRender()
 {
+    // static bool show = true;
+    // if (show) ImGui::ShowDemoWindow(&show);
     Viewport();
     Inspector();
+    Hierarchy();
 }
 
+void EditorLayer::SetSelectedEntity(entt::entity selectedEntity)
+{
+    if (m_selectedEntity == selectedEntity) return;
+    m_selectedEntity = selectedEntity;
+    if (m_selectedEntity != entt::null)
+    {
+        Entity entity = Application::Get().GetScene()->GetEntity(m_selectedEntity);
+        auto [pitch, yaw, roll] = Math::QuaternionToPitchYawRoll(entity.GetComponent<TransformComponent>().QuaternionRotation);
+        m_rotationCache[0] = DirectX::XMConvertToDegrees(pitch);
+        m_rotationCache[1] = DirectX::XMConvertToDegrees(yaw);
+        m_rotationCache[2] = DirectX::XMConvertToDegrees(roll);
+    }
+}
+
+// ===========================================================================================================
+// Panel
+// ===========================================================================================================
 void EditorLayer::Viewport()
 {
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2{ 0, 0 });
@@ -99,7 +111,7 @@ void EditorLayer::Viewport()
 
 
     // ======================================================================
-    // gizmo
+    // Gizmo
     // ======================================================================
     ImGuizmo::SetDrawlist();
     ImGuizmo::SetOrthographic(false);
@@ -130,7 +142,7 @@ void EditorLayer::Viewport()
         {
             transformComp.WorldMatrixCache = DirectX::XMLoadFloat4x4(&entityWorldMatrix);
             Math::DecomposeWorldMatrix(transformComp.WorldMatrixCache, &transformComp.Position, &transformComp.QuaternionRotation, &transformComp.Scale);
-            auto [pitch, yaw, roll] = Math::QuatenionToPitchYawRoll(entity.GetComponent<TransformComponent>().QuaternionRotation);
+            auto [pitch, yaw, roll] = Math::QuaternionToPitchYawRoll(entity.GetComponent<TransformComponent>().QuaternionRotation);
             m_rotationCache[0] = DirectX::XMConvertToDegrees(pitch);
             m_rotationCache[1] = DirectX::XMConvertToDegrees(yaw);
             m_rotationCache[2] = DirectX::XMConvertToDegrees(roll);
@@ -183,8 +195,10 @@ void EditorLayer::Inspector()
         ImGui::PushFont(nullptr, ImGui::GetFontSize() + 5);
         if (ImGui::BeginPopup("Add Component Popup"))
         {
-            for (int i = 0; i < IM_ARRAYSIZE(items); i++) {
-                if (ImGui::Selectable(items[i], false, 0)) {
+            for (int i = 0; i < IM_ARRAYSIZE(items); i++)
+            {
+                if (ImGui::Selectable(items[i], false, 0))
+                {
                     selectedItemIdx = i;
                     ImGui::CloseCurrentPopup();
                 }
@@ -200,6 +214,7 @@ void EditorLayer::Inspector()
         // ======================================================================
         if (ImGui::CollapsingHeader("Transform", ImGuiTreeNodeFlags_DefaultOpen))
         {
+            ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(0, 2));
             ImGui::Indent();
             auto& transform = entity.GetComponent<TransformComponent>();
             float speed = 1.0f / 128.0f;
@@ -292,21 +307,13 @@ void EditorLayer::Inspector()
             float oldRotation[3] = { m_rotationCache[0], m_rotationCache[1], m_rotationCache[2] };
             if (DrawTransformRow("Rotation", m_rotationCache, 0.0f, 0.5f, -180.0f, 180.0f, "%.3f", ImGuiSliderFlags_WrapAround))
             {
-                m_gizmoOperation = ImGuizmo::ROTATE;
+                m_gizmoOperation = ImGuizmo::TRANSLATE;
                 m_gizmoMode = ImGuizmo::LOCAL;
-                float deltaPitch = DirectX::XMConvertToRadians(m_rotationCache[0] - oldRotation[0]);
-                float deltaYaw   = DirectX::XMConvertToRadians(m_rotationCache[1] - oldRotation[1]);
-                float deltaRoll  = DirectX::XMConvertToRadians(m_rotationCache[2] - oldRotation[2]);
 
-                /*
-                    Local rotation
-                    v_world = v_local' * Q_world_current = (v_local * Q_local) * Q_current = v_local * (Q_local * Q_current)
-                    => Q_new = Q_local * Q_current
-                */
-                DirectX::XMVECTOR currentQuat = DirectX::XMLoadFloat4(&transform.QuaternionRotation);
-                DirectX::XMVECTOR deltaQuat = DirectX::XMQuaternionRotationRollPitchYaw(deltaPitch, deltaYaw, deltaRoll);
-                DirectX::XMVECTOR newQuat = DirectX::XMQuaternionMultiply(deltaQuat, currentQuat);
-                
+                float pitch = DirectX::XMConvertToRadians(m_rotationCache[0]);
+                float yaw   = DirectX::XMConvertToRadians(m_rotationCache[1]);
+                float roll  = DirectX::XMConvertToRadians(m_rotationCache[2]);
+                DirectX::XMVECTOR newQuat = DirectX::XMQuaternionRotationRollPitchYaw(pitch, yaw, roll);
                 newQuat = DirectX::XMQuaternionNormalize(newQuat);
                 DirectX::XMStoreFloat4(&transform.QuaternionRotation, newQuat);
             }
@@ -318,9 +325,37 @@ void EditorLayer::Inspector()
             }
 
             ImGui::Unindent();
+            ImGui::PopStyleVar();
         }
         
     }
+
+    ImGui::End();
+    ImGui::PopStyleVar();
+}
+
+void EditorLayer::Hierarchy()
+{
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0, 0));
+    ImGui::Begin("Hierarchy");
+
+    Scene* scene = Application::Get().GetScene();
+    const entt::registry& registry = scene->m_registry;
+
+    auto view = registry.view<const TagComponent>();
+    view.each([&](entt::entity entity, const TagComponent& tagComp) {
+        ImGui::PushID(static_cast<int>(entity));
+        bool isSelectedBefore = m_selectedEntity == entity;
+        if (ImGui::TreeNodeEx(tagComp.Name.c_str(), isSelectedBefore ? ImGuiTreeNodeFlags_Selected : 0))
+        {
+            ImGui::TreePop();
+        }
+        if (ImGui::IsItemClicked(ImGuiMouseButton_Left) && ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left))
+        {
+            SetSelectedEntity(entity);
+        }
+        ImGui::PopID();
+    });
 
     ImGui::End();
     ImGui::PopStyleVar();

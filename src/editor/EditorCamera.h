@@ -18,7 +18,6 @@ public:
     DirectX::XMFLOAT4X4 GetProjectionMatrix() const;
     void SetViewMatrix(const DirectX::XMFLOAT4X4& viewMatrix);
 
-    // Dùng const reference để tránh copy vô nghĩa
     void SetPosition(const DirectX::XMFLOAT3& position);
     void SetLookAt(const DirectX::XMFLOAT3& target);
     void SetDirection(const DirectX::XMFLOAT3& direction);
@@ -29,17 +28,15 @@ public:
     const DirectX::XMFLOAT3& GetRight() const { return m_right; }
     const DirectX::XMFLOAT3& GetUp() const { return m_up; }
 
-    CameraData GetCameraData() const { return {m_viewMatrix, m_projectionMatrix, m_position}; }
+    CameraData GetCameraData() const { return { m_viewMatrix, m_projectionMatrix, m_position }; }
 
 private:
     void UpdateView();
     void UpdateProjection();
 
 private:
-    // !!! Cảnh báo: thằng này align(16)
-    DirectX::XMMATRIX m_viewMatrix = DirectX::XMMatrixIdentity();
-    // !!! Cảnh báo: thằng này align(16)
-    DirectX::XMMATRIX m_projectionMatrix = DirectX::XMMatrixIdentity();
+    DirectX::XMMATRIX m_viewMatrix = DirectX::XMMatrixIdentity();       // !!! Cảnh báo: thằng này align(16)
+    DirectX::XMMATRIX m_projectionMatrix = DirectX::XMMatrixIdentity(); // !!! Cảnh báo: thằng này align(16)
 
     DirectX::XMFLOAT3 m_position = { 0.0f, 0.0f, 0.0f };
     

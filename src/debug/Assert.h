@@ -17,5 +17,5 @@
             } \
         } while(false)
 #else
-    #define CORE_ASSERT(condition, ...)
+    #define CORE_ASSERT(condition, ...) do { (void)(condition); } while(false)
 #endif

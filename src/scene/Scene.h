@@ -43,6 +43,7 @@ private:
 
     friend class Entity;
     friend class ViewportRenderer;
+    friend class EditorLayer;
 };
 
 

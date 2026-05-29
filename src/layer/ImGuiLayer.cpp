@@ -81,14 +81,6 @@ void ImGuiLayer::OnDetach()
     ImGui::DestroyContext();
 }
 
-void ImGuiLayer::OnImGuiRender()
-{
-    // Hàm này để render demo window test thử
-    // static bool show = true;
-    // if (show)
-    //     ImGui::ShowDemoWindow(&show);
-}
-
 void ImGuiLayer::OnEvent(Event &e)
 {
     // TODO: chặn sự kiện, nhưng chưa biết làm

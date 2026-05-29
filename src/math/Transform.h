@@ -34,28 +34,28 @@ inline void DecomposeWorldMatrix(
     DirectX::XMStoreFloat3(scale, vScale);
 }
 
-inline DirectX::XMFLOAT3 QuatenionToPitchYawRoll(const DirectX::XMFLOAT4& quat)
+inline DirectX::XMFLOAT3 QuaternionToPitchYawRoll(const DirectX::XMFLOAT4& q)
 {
-    // X rotation
-    float sinX = 2.0f * (quat.w * quat.x + quat.y * quat.z);
-    float cosX = 1.0f - 2.0f * (quat.x * quat.x + quat.y * quat.y);
-    float x = std::atan2(sinX, cosX);
+    float pitch, yaw, roll;
 
-    // Y rotation
-    float sinY = 2.0f * (quat.w * quat.y - quat.z * quat.x);
-    float y;
-
-    if (std::abs(sinY) >= 1.0f)
-        y = std::copysign(DirectX::XM_PI / 2.0f, sinY);
+    // Pitch (X) - Trục giữa dùng asin
+    float sinX = 2.0f * (q.w * q.x - q.y * q.z);
+    if (std::abs(sinX) >= 1.0f)
+        pitch = std::copysign(DirectX::XM_PI / 2.0f, sinX);
     else
-        y = std::asin(sinY);
+        pitch = std::asin(sinX);
 
-    // Z rotation
-    float sinZ = 2.0f * (quat.w * quat.z + quat.x * quat.y);
-    float cosZ = 1.0f - 2.0f * (quat.y * quat.y + quat.z * quat.z);
-    float z = std::atan2(sinZ, cosZ);
+    // Yaw (Y) - Dùng atan2
+    float sinY = 2.0f * (q.w * q.y + q.z * q.x);
+    float cosY = 1.0f - 2.0f * (q.x * q.x + q.y * q.y);
+    yaw = std::atan2(sinY, cosY);
 
-    return { x, y, z }; // pitch yaw roll
+    // Roll (Z) - Dùng atan2
+    float sinZ = 2.0f * (q.w * q.z + q.x * q.y);
+    float cosZ = 1.0f - 2.0f * (q.z * q.z + q.x * q.x);
+    roll = std::atan2(sinZ, cosZ);
+
+    return { pitch, yaw, roll };
 }
 
 } // namespace Core::Math
