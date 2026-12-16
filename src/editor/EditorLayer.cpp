@@ -1,8 +1,8 @@
 #include "EditorLayer.h"
-
 #include "Application.h"
 #include "event/MouseEvent.h"
 #include "scene/Entity.h"
+#include "scene/Components.h"
 #include "math/Transform.h"
 
 namespace Core

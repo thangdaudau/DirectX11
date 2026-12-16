@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Components.h"
 #include "Scene.h"
 
 namespace Core

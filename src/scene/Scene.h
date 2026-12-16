@@ -1,6 +1,5 @@
 #pragma once
 
-#include "Components.h"
 #include "physics/PhysicsSystem.h"
 #include "render/Light.h"
 

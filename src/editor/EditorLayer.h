@@ -1,4 +1,7 @@
 #pragma once
+
+#include <ImGuizmo.h>
+
 #include "EditorCamera.h"
 
 #include "layer/Layer.h"

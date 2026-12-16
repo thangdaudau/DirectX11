@@ -2,7 +2,6 @@
 
 #include "Shape.h"
 
-
 namespace Core::Physics
 {
 //

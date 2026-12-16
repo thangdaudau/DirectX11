@@ -1,4 +1,5 @@
 #include "Application.h"
+#include "base/Input.h"
 
 // Events
 #include "event/ApplicationEvent.h"

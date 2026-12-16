@@ -32,6 +32,9 @@
 #ifndef NOMINMAX
 #define NOMINMAX
 #endif
+#ifndef WIN32_LEAN_AND_MEAN
+#define WIN32_LEAN_AND_MEAN
+#endif
 #include <Windows.h>
 #include <wrl.h>
 #include <d3d11.h>
@@ -51,7 +54,6 @@
 #include <imgui.h>
 #include <backends/imgui_impl_glfw.h>
 #include <backends/imgui_impl_dx11.h>
-#include <ImGuizmo.h>
 
 // --- PhysX
 #include <PxPhysicsAPI.h>

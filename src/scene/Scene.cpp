@@ -1,6 +1,7 @@
 #include "Scene.h"
 #include "Entity.h"
 #include "math/Transform.h"
+#include "Components.h"
 
 namespace Core
 {
