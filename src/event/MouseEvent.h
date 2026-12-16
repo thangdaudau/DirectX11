@@ -1,8 +1,8 @@
 #pragma once
 
 #include "Event.h"
-#include "input/Mods.h"
-#include "input/MouseCodes.h"
+#include "base/Mods.h"
+#include "base/MouseCodes.h"
 
 namespace Core {
 

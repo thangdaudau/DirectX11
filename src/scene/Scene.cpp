@@ -24,7 +24,7 @@ void Scene::OnRuntimeStart()
     
     // Setup Physics World
     Physics::PhysicsSetting settings;
-    m_physicsSystem = CreateScope<Physics::PhysicsSystem>(settings);
+    m_physicsSystem = std::make_unique<Physics::PhysicsSystem>(settings);
     m_physicsSystem->OnRuntimeStart();
 
     // Tạo Body từ dữ liệu SceneNode

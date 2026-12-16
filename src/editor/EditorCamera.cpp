@@ -1,5 +1,5 @@
 #include "EditorCamera.h"
-#include "input/Input.h"
+#include "base/Input.h"
 
 namespace Core
 {

@@ -1,7 +1,7 @@
 #pragma once
 
 #include "physics/RigidBody.h"
-#include "memory/AssetHandle.h"
+#include "asset/AssetHandle.h"
 #include "render/Light.h"
 
 namespace Core
@@ -49,7 +49,7 @@ struct RigidBodyComponent
 {
     // Authoring Data
     Physics::RigidBodyType Type = Physics::RigidBodyType::Kinematic;
-    Scope<Physics::Shape> Shape;
+    std::unique_ptr<Physics::Shape> Shape;
     float Mass                  = 1.0f;
     float StaticFriction        = 0.5f;
     float DynamicFriction       = 0.5f;

@@ -4,10 +4,10 @@
 namespace Core {
 
 Direct3D* AssetManager::s_direct3D = nullptr;
-std::unordered_map<AssetHandle, Scope<Mesh>> AssetManager::s_meshes;
-std::unordered_map<AssetHandle, Scope<Material>> AssetManager::s_materials;
-std::unordered_map<AssetHandle, Scope<VertexShader>> AssetManager::s_vertexShaders;
-std::unordered_map<AssetHandle, Scope<PixelShader>> AssetManager::s_pixelShaders;
+std::unordered_map<AssetHandle, std::unique_ptr<Mesh>> AssetManager::s_meshes;
+std::unordered_map<AssetHandle, std::unique_ptr<Material>> AssetManager::s_materials;
+std::unordered_map<AssetHandle, std::unique_ptr<VertexShader>> AssetManager::s_vertexShaders;
+std::unordered_map<AssetHandle, std::unique_ptr<PixelShader>> AssetManager::s_pixelShaders;
 std::unordered_map<std::filesystem::path, AssetHandle> AssetManager::s_shaderCache;
 
 void AssetManager::Init(Direct3D* direct3D)
@@ -28,11 +28,11 @@ void AssetManager::Shutdown()
 AssetHandle AssetManager::CreateMesh(const std::string& name, const void* vertices, uint32_t vSize, const void* indices, uint32_t iSize, uint32_t vertexStride)
 {
     // Tạo Buffer
-    auto vb = CreateScope<VertexBuffer>(s_direct3D, vertices, vSize, vertexStride);
-    auto ib = indices != nullptr ? CreateScope<IndexBuffer>(s_direct3D, indices, iSize) : nullptr;
+    auto vb = std::make_unique<VertexBuffer>(s_direct3D, vertices, vSize, vertexStride);
+    auto ib = indices != nullptr ? std::make_unique<IndexBuffer>(s_direct3D, indices, iSize) : nullptr;
     
     // Tạo Mesh
-    auto mesh = CreateScope<Mesh>(name, std::move(vb), std::move(ib));
+    auto mesh = std::make_unique<Mesh>(name, std::move(vb), std::move(ib));
     
     // Cấp thẻ bài
     AssetHandle handle;
@@ -55,7 +55,7 @@ AssetHandle AssetManager::GetVertexShader(const std::filesystem::path& path)
         return s_shaderCache[path];
 
     // Load mới
-    auto shader = CreateScope<VertexShader>(s_direct3D, path);
+    auto shader = std::make_unique<VertexShader>(s_direct3D, path);
     AssetHandle handle;
     s_vertexShaders[handle] = std::move(shader);
     s_shaderCache[path] = handle; // Lưu cache
@@ -74,7 +74,7 @@ AssetHandle AssetManager::GetPixelShader(const std::filesystem::path& path)
     if (s_shaderCache.find(path) != s_shaderCache.end())
         return s_shaderCache[path];
 
-    auto shader = CreateScope<PixelShader>(s_direct3D, path);
+    auto shader = std::make_unique<PixelShader>(s_direct3D, path);
     AssetHandle handle;
     
     s_pixelShaders[handle] = std::move(shader);
@@ -94,7 +94,7 @@ PixelShader* AssetManager::GetPixelShaderPtr(AssetHandle handle)
 // --- MATERIAL IMPL ---
 AssetHandle AssetManager::CreateMaterial(AssetHandle vertexShaderHandle, AssetHandle pixelShaderHandle)
 {
-    auto material = CreateScope<Material>(vertexShaderHandle, pixelShaderHandle);
+    auto material = std::make_unique<Material>(vertexShaderHandle, pixelShaderHandle);
     AssetHandle handle;
     s_materials[handle] = std::move(material);
     return handle;

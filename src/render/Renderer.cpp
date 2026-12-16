@@ -10,11 +10,11 @@ Renderer::Renderer(Direct3D *direct3D)
 : m_direct3D(direct3D)
 {
     // Khởi tạo các Buffer dùng chung 1 lần duy nhất tại Backend
-    m_perFrameBuffer = CreateScope<ConstantBuffer<PerFrameData>>(direct3D);
-    m_perObjectBuffer = CreateScope<ConstantBuffer<PerObjectData>>(direct3D);
-    m_materialBuffer = CreateScope<ConstantBuffer<MaterialData>>(direct3D);
-    m_lightingBuffer = CreateScope<ConstantBuffer<LightingBufferData>>(direct3D);
-    m_perEntityBuffer = CreateScope<ConstantBuffer<PerEntityData>>(direct3D);
+    m_perFrameBuffer = std::make_unique<ConstantBuffer<PerFrameData>>(direct3D);
+    m_perObjectBuffer = std::make_unique<ConstantBuffer<PerObjectData>>(direct3D);
+    m_materialBuffer = std::make_unique<ConstantBuffer<MaterialData>>(direct3D);
+    m_lightingBuffer = std::make_unique<ConstantBuffer<LightingBufferData>>(direct3D);
+    m_perEntityBuffer = std::make_unique<ConstantBuffer<PerEntityData>>(direct3D);
 }
 
 Renderer::~Renderer()
@@ -44,7 +44,7 @@ void Renderer::SubmitFrameData(const DirectX::XMMATRIX& viewMatrix, const Direct
     frameData.Projection = DirectX::XMMatrixTranspose(projMatrix);
 
     m_perFrameBuffer->Update(frameData);
-    m_perFrameBuffer->BindVS(0);
+    m_perFrameBuffer->BindVS(VSDataSlot::PerFrameDataSlot);
 }
 
 void Renderer::SubmitLighting(const std::vector<LightData> &lights, const DirectX::XMFLOAT3 &cameraPos)
@@ -64,7 +64,7 @@ void Renderer::SubmitLighting(const std::vector<LightData> &lights, const Direct
     data.CameraPos = cameraPos;
 
     m_lightingBuffer->Update(data);
-    m_lightingBuffer->BindPS(1);
+    m_lightingBuffer->BindPS(PSDataSlot::LightingBufferDataSlot);
 }
 
 void Renderer::Submit(const DrawCommand &cmd)
@@ -86,7 +86,7 @@ void Renderer::Flush()
         }
 
         m_materialBuffer->Update(cmd.MatetrialPtr->GetData());
-        m_materialBuffer->BindPS(0);
+        m_materialBuffer->BindPS(PSDataSlot::MarterialDataSlot);
 
         PerObjectData objectData;
         objectData.WorldNormal = DirectX::XMMatrixInverse(nullptr, cmd.WorldTransform);
@@ -97,7 +97,7 @@ void Renderer::Flush()
         PerEntityData entityData;
         entityData.entityId = (int)cmd.entityHandle;
         m_perEntityBuffer->Update(entityData);
-        m_perEntityBuffer->BindPS(13);
+        m_perEntityBuffer->BindPS(PSDataSlot::PerEntityDataSlot);
 
         cmd.VertexBufferPtr->Bind(0);
         if (cmd.IndexBufferPtr != nullptr) {
@@ -122,12 +122,12 @@ Pipeline* Renderer::GetOrCreatePipeline(VertexShader* vs, PixelShader* ps)
 
     // WARNING: vs = nullptr, ps = nullptr
     // Nếu mà mò debug callstack đến đây thì khả năng là VertexShader và PixelShader đã bị truyền sai thứ tự ở đâu đó
-    auto inputLayout = CreateScope<InputLayout>(
+    auto inputLayout = std::make_unique<InputLayout>(
         m_direct3D, 
         vs->GetBlob(), 
         vs->GetInputLayoutDesc() 
     );
-    auto pipeline = CreateScope<Pipeline>(
+    auto pipeline = std::make_unique<Pipeline>(
         m_direct3D,
         vs,
         ps,

@@ -39,12 +39,14 @@ private:
     Direct3D* m_direct3D;
     FrameBufferDesc m_desc;
 
+    // Render target chính, depth stencil chính, và shader resource để lấy tài nguyên đã vẽ ở render target để đưa cho Dear ImGUI
     ComPtr<ID3D11Texture2D> m_colorTexture;
     ComPtr<ID3D11RenderTargetView> m_renderTargetView;
     ComPtr<ID3D11ShaderResourceView> m_shaderResourceView;
     ComPtr<ID3D11Texture2D> m_depthTexture;
     ComPtr<ID3D11DepthStencilView> m_depthStencilView;
 
+    // Render target để đặt entityId vào đó, tài nguyên để truy ngược entityId
     ComPtr<ID3D11Texture2D> m_stagingTexture;
     ComPtr<ID3D11Texture2D> m_entityIdTexture;
     ComPtr<ID3D11RenderTargetView> m_entityIdRTV;

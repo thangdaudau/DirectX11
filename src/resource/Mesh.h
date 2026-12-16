@@ -8,7 +8,7 @@ namespace Core
 class Mesh
 {
 public:
-    Mesh(const std::string& name, Scope<VertexBuffer>&& vb, Scope<IndexBuffer>&& ib)
+    Mesh(const std::string& name, std::unique_ptr<VertexBuffer>&& vb, std::unique_ptr<IndexBuffer>&& ib)
         : m_name(name), m_vertexBuffer(std::move(vb)), m_indexBuffer(std::move(ib))
     {}
 
@@ -21,8 +21,8 @@ public:
 
 private:
     std::string m_name;
-    Scope<VertexBuffer> m_vertexBuffer;
-    Scope<IndexBuffer> m_indexBuffer;
+    std::unique_ptr<VertexBuffer> m_vertexBuffer;
+    std::unique_ptr<IndexBuffer> m_indexBuffer;
 };
 
 } // namespace Core

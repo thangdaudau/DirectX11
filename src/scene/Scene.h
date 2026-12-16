@@ -37,7 +37,7 @@ public:
 private:
     entt::registry m_registry;
     std::unordered_map<UUID, entt::entity> m_entityMap;
-    Scope<Physics::PhysicsSystem> m_physicsSystem;
+    std::unique_ptr<Physics::PhysicsSystem> m_physicsSystem;
     bool m_isRunning = false;
     bool m_isPaused = false;
 

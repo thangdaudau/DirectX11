@@ -31,12 +31,12 @@ private:
     static Direct3D* s_direct3D;
 
     // Kho chứa hàng
-    static std::unordered_map<AssetHandle, Scope<Mesh>> s_meshes;
-    static std::unordered_map<AssetHandle, Scope<Material>> s_materials;
+    static std::unordered_map<AssetHandle, std::unique_ptr<Mesh>> s_meshes;
+    static std::unordered_map<AssetHandle, std::unique_ptr<Material>> s_materials;
     
     // Kho Shader & Pipeline
-    static std::unordered_map<AssetHandle, Scope<VertexShader>> s_vertexShaders;
-    static std::unordered_map<AssetHandle, Scope<PixelShader>> s_pixelShaders;
+    static std::unordered_map<AssetHandle, std::unique_ptr<VertexShader>> s_vertexShaders;
+    static std::unordered_map<AssetHandle, std::unique_ptr<PixelShader>> s_pixelShaders;
 
     // Cache đường dẫn để không load trùng (Path -> Handle)
     static std::unordered_map<std::filesystem::path, AssetHandle> s_shaderCache;

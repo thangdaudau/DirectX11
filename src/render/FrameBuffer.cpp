@@ -98,7 +98,7 @@ void FrameBuffer::Invalidate()
     textureDesc.Height = m_desc.Height;
     textureDesc.MipLevels = 1;
     textureDesc.ArraySize = 1;
-    textureDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM;
+    textureDesc.Format = DXGI_FORMAT_R8G8B8A8_UNORM_SRGB;
     textureDesc.SampleDesc.Count = 1;
     textureDesc.Usage = D3D11_USAGE_DEFAULT;
     textureDesc.BindFlags = D3D11_BIND_RENDER_TARGET | D3D11_BIND_SHADER_RESOURCE; // Quan trọng: Vừa là đích vẽ, vừa là tài nguyên cho Shader (ImGui)
@@ -123,7 +123,7 @@ void FrameBuffer::Invalidate()
     entityIdTextureDesc.Width = m_desc.Width;
     entityIdTextureDesc.Height = m_desc.Height;
     entityIdTextureDesc.ArraySize = 1;
-    entityIdTextureDesc.MipLevels = 0;
+    entityIdTextureDesc.MipLevels = 1;
     entityIdTextureDesc.BindFlags = D3D11_BIND_RENDER_TARGET;
     entityIdTextureDesc.Usage = D3D11_USAGE_DEFAULT;
     entityIdTextureDesc.CPUAccessFlags = 0;

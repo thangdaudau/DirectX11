@@ -1,4 +1,4 @@
-#include "base/Application.h"
+#include "Application.h"
 
 // Scene & Data
 #include "scene/Components.h"
@@ -8,7 +8,7 @@
 #include "editor/EditorLayer.h"
 
 // Resources
-#include "memory/AssetManager.h"
+#include "asset/AssetManager.h"
 #include "resource/VertexType.h"
 
 
@@ -72,7 +72,7 @@ public:
     Sandbox() : Application("My DirectX11 Editor")
     {
         InitEditorScene();
-        PushLayer(CreateScope<EditorLayer>());
+        PushLayer(std::make_unique<EditorLayer>());
     }
 
     ~Sandbox() = default;
@@ -82,22 +82,37 @@ public:
         [[maybe_unused]] Scene* scene = GetScene();
         if (!scene) return;
 
-        Entity box = scene->CreateEntity("box");
-        auto& boxMesh = box.AddComponent<MeshRendererComponent>();
-        boxMesh.MeshHandle = AssetManager::CreateMesh(
-            "cube",
+        [[maybe_unused]] AssetHandle unitBoxMesh = AssetManager::CreateMesh(
+            "plane",
             g_CubeVertices, sizeof(g_CubeVertices),
             g_CubeIndices, sizeof(g_CubeIndices),
             sizeof(g_CubeVertices[0])
         );
-        boxMesh.MaterialHandle = AssetManager::CreateMaterial(
+        [[maybe_unused]] AssetHandle material = AssetManager::CreateMaterial(
             AssetManager::GetVertexShader(CORE_SOURCE_DIR"/assets/Shaders/PhongVS.hlsl"),
             AssetManager::GetPixelShader(CORE_SOURCE_DIR"/assets/Shaders/PhongPS.hlsl")
         );
 
-        Entity sun = scene->CreateEntity("sun");
-        auto& lightComp = sun.AddComponent<LightComponent>();
-        lightComp.Data.Type = LightType::Directional;
+        Entity plane = scene->CreateEntity("plane");
+        auto& planeMesh = plane.AddComponent<MeshRendererComponent>();
+        planeMesh.MeshHandle = unitBoxMesh;
+        planeMesh.MaterialHandle = material;
+        auto& planeTransform = plane.GetComponent<TransformComponent>();
+        planeTransform.Scale = { 10.0f, 0.1f, 10.0f };
+        planeTransform.Position.y -= planeTransform.Scale.y * 0.5f;
+
+        Entity box = scene->CreateEntity("box");
+        auto& boxMesh = box.AddComponent<MeshRendererComponent>();
+        boxMesh.MeshHandle = unitBoxMesh;
+        boxMesh.MaterialHandle = material;
+        auto& boxTransform = box.GetComponent<TransformComponent>();
+        boxTransform.Position.y += boxTransform.Scale.y * 0.5f;
+
+        Entity pointlight = scene->CreateEntity("pointlight");
+        auto& lightComp = pointlight.AddComponent<LightComponent>();
+        lightComp.Data.Type = LightType::Point;
+        auto& lightTransform = pointlight.GetComponent<TransformComponent>();
+        lightTransform.Position.y = 2;
     }
 
     void OnUpdate(float dt) override {}
@@ -112,7 +127,7 @@ Core::Application* Core::CreateApplication()
 }
 int main()
 {
-    auto App = Scope<Core::Application>(Core::CreateApplication());
+    auto App = std::unique_ptr<Core::Application>(Core::CreateApplication());
     App->Run();
     return 0;
 }

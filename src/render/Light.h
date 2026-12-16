@@ -16,13 +16,13 @@ enum class LightType
 struct LightData
 {
     DirectX::XMFLOAT3 Position  = { 0, 0, 0 };
-    float Range                 = 50.0f;                            // Point Light Range (Dùng cho attenuation)
+    float Range                 = 65.0f;                            // Point Light Range (Dùng cho attenuation)
     
     DirectX::XMFLOAT3 Direction = { 0, -1, 0 };                     // Directional Light Dir / Spot Dir
     float Intensity             = 1.0f;
     
     DirectX::XMFLOAT3 Color     = { 1.0f, 0.9f, 0.84f };
-    LightType Type              = LightType::Directional;                                // 0: Directional, 1: Point, 2: Spot
+    LightType Type              = LightType::Directional;           // 0: Directional, 1: Point, 2: Spot
 
     float CutOff                = 0.91f;                            // 25 degrees
     float OuterCutOff           = 0.82f;                            // 31 degrees
@@ -36,7 +36,7 @@ struct LightData
 
 struct LightingBufferData // PixelShader slot 1
 {
-    LightData Lights[MAX_LIGHTS];        // Array light
+    LightData Lights[MAX_LIGHTS];    // Array light
     DirectX::XMFLOAT3 CameraPos;     // Cần để tính Specular (View Direction)
     uint32_t LightCount;             // Số lượng đèn thực tế đang dùng
 };

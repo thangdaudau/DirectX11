@@ -1,22 +1,28 @@
 #include "ViewportRenderer.h"
 #include "Components.h"
-#include "memory/AssetManager.h"
+#include "asset/AssetManager.h"
 
 namespace Core
 {
 
 Renderer* ViewportRenderer::s_renderer = nullptr;
+FrameBuffer* ViewportRenderer::s_currentFrameBuffer = nullptr;
 
 void ViewportRenderer::Init(Renderer* renderer)
 {
     s_renderer = renderer;
 }
 
-void ViewportRenderer::BeginScene(const CameraData& cameraData, const std::vector<Core::LightData>& lights)
+void ViewportRenderer::BindFrameBuffer(FrameBuffer *frameBuffer)
+{
+    s_currentFrameBuffer = frameBuffer;
+    s_currentFrameBuffer->Bind();
+}
+
+void ViewportRenderer::BeginScene(const CameraData &cameraData, const std::vector<Core::LightData> &lights)
 {
     if (s_renderer)
     {
-        // System đóng vai trò Bridge: Lấy data từ System Object -> Ném vào Renderer API
         s_renderer->SubmitFrameData(cameraData.View, cameraData.Projection);
         s_renderer->SubmitLighting(lights, cameraData.Position);
     } else {
@@ -42,7 +48,7 @@ void ViewportRenderer::SubmitScene(Scene* scene)
             cmd.VertexShaderPtr = AssetManager::GetVertexShaderPtr(material->GetVertexShaderHandle());
             cmd.PixelShaderPtr = AssetManager::GetPixelShaderPtr(material->GetPixelShaderHandle());
             cmd.MatetrialPtr = material;
-            cmd.entityHandle = (uint32_t)entity;
+            cmd.entityHandle = static_cast<uint32_t>(entity);
             
             s_renderer->Submit(cmd);
         }
@@ -51,5 +57,11 @@ void ViewportRenderer::SubmitScene(Scene* scene)
 }
 
 void ViewportRenderer::EndScene() {}
+
+void ViewportRenderer::UnbindFrameBuffer()
+{
+    s_currentFrameBuffer->Unbind();
+    s_currentFrameBuffer = nullptr;
+}
 
 } // namespace Core::Editor

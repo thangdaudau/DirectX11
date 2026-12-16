@@ -1,6 +1,6 @@
 #include "EditorLayer.h"
 
-#include "base/Application.h"
+#include "Application.h"
 #include "event/MouseEvent.h"
 #include "scene/Entity.h"
 #include "math/Transform.h"
@@ -17,11 +17,11 @@ void EditorLayer::OnAttach()
     FrameBufferDesc fbDesc;
     fbDesc.Width = width;
     fbDesc.Height = height;
-    m_frameBuffer = CreateScope<FrameBuffer>(Application::Get().GetDirect3D(), fbDesc);
+    m_frameBuffer = std::make_unique<FrameBuffer>(Application::Get().GetDirect3D(), fbDesc);
     
     // Init Camera (Scope)
     m_editorCamera = EditorCamera(width, height);
-    m_editorCamera.SetPosition({ 5.0f, 5.0f, 5.0f });
+    m_editorCamera.SetPosition({ 10.0f, 10.0f, 10.0f });
     m_editorCamera.SetLookAt({0.0f, 0.0f, 0.0f});
 }
 

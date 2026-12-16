@@ -1,5 +1,4 @@
 #include "Application.h"
-#include "input/Input.h"
 
 // Events
 #include "event/ApplicationEvent.h"
@@ -8,7 +7,7 @@
 
 // Systems
 #include "scene/ViewportRenderer.h"
-#include "memory/AssetManager.h"
+#include "asset/AssetManager.h"
 
 namespace Core
 {
@@ -70,7 +69,7 @@ bool Application::Init(const std::string &name)
     Input::Init(m_window);
 
     // 2. Init Driver (Direct3D)
-    m_direct3D = CreateScope<Core::Direct3D>();
+    m_direct3D = std::make_unique<Core::Direct3D>();
     HWND hwnd = glfwGetWin32Window(m_window);
     if (!m_direct3D->Init(hwnd, width, height)) {
         CORE_FATAL("D3D11: Unable to initialize");
@@ -79,16 +78,16 @@ bool Application::Init(const std::string &name)
 
     // 3. Init Assets & Backend Renderer
     AssetManager::Init(m_direct3D.get());
-    m_renderer = CreateScope<Core::Renderer>(m_direct3D.get());    
+    m_renderer = std::make_unique<Core::Renderer>(m_direct3D.get());    
 
     // 4. Init Frontend System (ViewportRenderer)
     ViewportRenderer::Init(m_renderer.get());
 
     // 5. Init Data Container (Scene)
-    m_scene = CreateScope<Core::Scene>();
+    m_scene = std::make_unique<Core::Scene>();
 
     // 6. Init Global Layers (ImGui)
-    Scope<ImGuiLayer> imguiLayer = CreateScope<ImGuiLayer>(m_window, m_direct3D.get());
+    std::unique_ptr<ImGuiLayer> imguiLayer = std::make_unique<ImGuiLayer>(m_window, m_direct3D.get());
     m_imGuiLayer = imguiLayer.get();
     PushOverlay(std::move(imguiLayer));
 
@@ -127,13 +126,11 @@ void Application::Run()
             if (view.TargetBuffer)
             {
                 // Bind FBO -> Clear -> Vẽ Scene -> Unbind
-                view.TargetBuffer->Bind();
-
+                ViewportRenderer::BindFrameBuffer(view.TargetBuffer);
                 ViewportRenderer::BeginScene(view.Camera, view.Lights);
                 ViewportRenderer::SubmitScene(m_scene.get());
                 ViewportRenderer::EndScene();
-
-                view.TargetBuffer->Unbind();
+                ViewportRenderer::UnbindFrameBuffer();
             }
         }
         ClearRenderViews();
@@ -189,12 +186,12 @@ void Application::OnEvent(Event &e)
     }
 }
 
-void Application::PushLayer(Scope<Layer>&& layer) 
+void Application::PushLayer(std::unique_ptr<Layer>&& layer) 
 { 
     m_layerStack.PushLayer(std::move(layer)); 
 }
 
-void Application::PushOverlay(Scope<Layer>&& overlay) 
+void Application::PushOverlay(std::unique_ptr<Layer>&& overlay) 
 { 
     m_layerStack.PushOverlay(std::move(overlay)); 
 }

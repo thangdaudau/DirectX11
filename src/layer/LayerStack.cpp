@@ -14,14 +14,14 @@ LayerStack::~LayerStack()
     }
 }
 
-void LayerStack::PushLayer(Scope<Layer> layer)
+void LayerStack::PushLayer(std::unique_ptr<Layer> layer)
 {
     layer->OnAttach();
     m_Layers.emplace(m_Layers.begin() + m_LayerInsertIndex, std::move(layer));
     m_LayerInsertIndex++;
 }
 
-void LayerStack::PushOverlay(Scope<Layer> overlay)
+void LayerStack::PushOverlay(std::unique_ptr<Layer> overlay)
 {
     overlay->OnAttach();
     m_Layers.emplace_back(std::move(overlay));
@@ -31,7 +31,7 @@ void LayerStack::PopLayer(Layer* layer)
 {
     // Tìm Scope nào đang giữ cái pointer này
     auto it = std::find_if(m_Layers.begin(), m_Layers.begin() + m_LayerInsertIndex, 
-        [layer](const Scope<Layer>& ptr) { return ptr.get() == layer; });
+        [layer](const std::unique_ptr<Layer>& ptr) { return ptr.get() == layer; });
 
     if (it != m_Layers.begin() + m_LayerInsertIndex)
     {
@@ -44,7 +44,7 @@ void LayerStack::PopLayer(Layer* layer)
 void LayerStack::PopOverlay(Layer* overlay)
 {
     auto it = std::find_if(m_Layers.begin() + m_LayerInsertIndex, m_Layers.end(), 
-        [overlay](const Scope<Layer>& ptr) { return ptr.get() == overlay; });
+        [overlay](const std::unique_ptr<Layer>& ptr) { return ptr.get() == overlay; });
 
     if (it != m_Layers.end())
     {

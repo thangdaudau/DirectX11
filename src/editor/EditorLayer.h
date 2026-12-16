@@ -27,7 +27,7 @@ private:
     void Hierarchy();
 
 private:
-    Scope<FrameBuffer> m_frameBuffer;
+    std::unique_ptr<FrameBuffer> m_frameBuffer;
     EditorCamera m_editorCamera;
 
     // gizmo state

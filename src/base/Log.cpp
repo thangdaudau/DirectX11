@@ -4,7 +4,7 @@
 namespace Core
 {
 
-Ref<spdlog::logger> Log::s_logger;
+std::shared_ptr<spdlog::logger> Log::s_logger;
 
 void Log::Init()
 {

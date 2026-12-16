@@ -3,6 +3,9 @@
 namespace Core
 {
 
+template<typename T>
+using ComPtr = Microsoft::WRL::ComPtr<T>;
+
 class Direct3D
 {
 public:

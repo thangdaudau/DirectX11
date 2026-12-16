@@ -7,7 +7,7 @@ Pipeline::Pipeline(
     Direct3D* direct3D,
     VertexShader* vertexShader,
     PixelShader* pixelShader,
-    Scope<InputLayout>&& inputLayout,
+    std::unique_ptr<InputLayout>&& inputLayout,
     D3D11_PRIMITIVE_TOPOLOGY topology)
 :   m_direct3D(direct3D),
     m_vertexShader(vertexShader),

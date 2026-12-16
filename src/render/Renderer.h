@@ -7,6 +7,18 @@
 namespace Core
 {
 
+// Constant buffer slot
+enum VSDataSlot {
+    PerFrameDataSlot = 0,
+    PerObjectDataSlot = 1,
+};
+
+enum PSDataSlot {
+    MarterialDataSlot = 0,
+    LightingBufferDataSlot = 1,
+    PerEntityDataSlot = 13,
+};
+
 struct PerFrameData // Vertex Shader slot 0
 {
     DirectX::XMMATRIX View;
@@ -53,6 +65,10 @@ struct DrawCommand
     uint32_t entityHandle           = 0xffffffff;
 };
 
+struct DrawShadowCommand
+{
+};
+
 class Renderer
 {
 public:
@@ -76,14 +92,14 @@ private:
     std::vector<DrawCommand> m_drawCommands;
 
     // Renderer sở hữu toàn bộ tài nguyên dùng chung
-    Scope<ConstantBuffer<PerFrameData>> m_perFrameBuffer;       // Slot b0 (VS)
-    Scope<ConstantBuffer<PerObjectData>> m_perObjectBuffer;     // Slot b1 (VS)
+    std::unique_ptr<ConstantBuffer<PerFrameData>> m_perFrameBuffer;       // Slot b0 (VS)
+    std::unique_ptr<ConstantBuffer<PerObjectData>> m_perObjectBuffer;     // Slot b1 (VS)
     
-    Scope<ConstantBuffer<MaterialData>> m_materialBuffer;       // Slot b0 (PS)
-    Scope<ConstantBuffer<LightingBufferData>> m_lightingBuffer; // Slot b1 (PS)
-    Scope<ConstantBuffer<PerEntityData>> m_perEntityBuffer;     // Slot b14 (PS)
+    std::unique_ptr<ConstantBuffer<MaterialData>> m_materialBuffer;       // Slot b0 (PS)
+    std::unique_ptr<ConstantBuffer<LightingBufferData>> m_lightingBuffer; // Slot b1 (PS)
+    std::unique_ptr<ConstantBuffer<PerEntityData>> m_perEntityBuffer;     // Slot b14 (PS)
 
-    std::map<PipelineKey, Scope<Pipeline>> m_pipelineCache;
+    std::map<PipelineKey, std::unique_ptr<Pipeline>> m_pipelineCache;
 };
 
 } // namespace Core
